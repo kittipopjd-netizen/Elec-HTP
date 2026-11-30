@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elec Maintenance HTP</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0e1116">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Elec HTP">
+<style id="pageStyle">@page{size:70mm 40mm;margin:0}</style>
+<style>
+:root{--bg:#0e1116;--pn:#161a21;--pn2:#1d222b;--ln:#2a303b;--ink:#e8ebf0;--mu:#8b93a1;--acc:#5b8def;--ok:#34c38f;--bad:#ef5b5b;--wr:#f0a93b;--sd:#12151b}
+[data-theme=light]{--bg:#eef1f5;--pn:#fff;--pn2:#f3f5f9;--ln:#dde2ea;--ink:#1b2430;--mu:#66707f;--acc:#2f6fe4;--ok:#128a62;--bad:#d64545;--wr:#b07410;--sd:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Sarabun","Noto Sans Thai","Segoe UI",Tahoma,sans-serif;display:flex;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+h1{font-size:22px;margin:0}h3{margin:0 0 10px;font-size:15px}
+.mu{color:var(--mu)}
+/* sidebar */
+#side{width:232px;flex:none;background:var(--sd);border-right:1px solid var(--ln);display:flex;flex-direction:column;height:100vh;position:sticky;top:0;overflow-y:auto;padding:14px 10px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 12px;font-weight:700;line-height:1.25}
+.brand img{width:36px;height:36px;border-radius:6px;flex:none}
+.lab{display:flex;justify-content:space-between;width:100%;background:none;border:0;cursor:pointer;color:var(--mu);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:14px 10px 4px}
+.ni{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--mu);cursor:pointer;text-align:left}
+.ni:hover{background:var(--pn2);color:var(--ink)}
+.ni.on{background:var(--pn2);color:var(--ink)}.ni.on svg{color:var(--ok)}
+.grp.shut .sub{display:none}
+.sp{flex:1;min-height:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;color:var(--mu)}
+.sw{position:relative;width:38px;height:22px;flex:none}
+.sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;background:var(--ln);border-radius:12px;transition:.15s}
+.sw span:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+span{background:var(--acc)}.sw input:checked+span:after{left:19px}
+.sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.me{display:flex;gap:10px;align-items:center;padding:10px 6px 4px;border-top:1px solid var(--ln);margin-top:6px}
+.av{width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.me div{min-width:0}.me b,.me small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* main */
+.main{flex:1;min-width:0;padding:22px 26px}
+.mtop{display:none}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.page{display:none;max-width:1250px}.page.on{display:block}
+#pg-mform,#pg-pform{max-width:680px}
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:16px}
+.grid .card{margin:0}.stat small{color:var(--mu)}.stat b{display:block;font-size:26px;line-height:1.2;margin:2px 0}
+.dl{font-size:12px;color:var(--mu)}.up{color:var(--ok)}.dn{color:var(--bad)}
+.g2{display:grid;grid-template-columns:2fr 1fr;gap:16px}.g2 .card{margin-bottom:16px}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.ch h3{margin:0}
+label{display:block;font-size:13px;color:var(--mu);margin:12px 0 4px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--ln);border-radius:8px;background:var(--pn2)}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input[type=checkbox]{width:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.btns{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.btn{display:inline-block;padding:8px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;cursor:pointer;text-align:center}
+.btn.gh{background:transparent;color:var(--acc)}.btn.dg{background:transparent;color:var(--bad);border-color:var(--bad)}
+.btn.sm{padding:3px 10px;font-size:13px}.btn:disabled{opacity:.55;cursor:default}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tools input[type=search]{flex:1;min-width:200px}.tools select{width:auto}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
+th{color:var(--mu);font-weight:500;font-size:13px}tbody tr:hover{background:var(--pn2)}
+td.n,th.n{text-align:right}td.rm{white-space:normal;min-width:130px}
+tr.dead td:not(.keep){color:var(--mu);text-decoration:line-through}
+tr.td td.dt{box-shadow:inset 3px 0 var(--acc)}tr.nd td{color:var(--mu)}tr.we td.dt{color:var(--wr)}
+.cnt{font-size:13px;color:var(--mu);margin-top:8px}.empty{padding:28px;text-align:center;color:var(--mu)}
+.mtbox{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--ln);border-radius:8px;background:var(--pn2)}
+.mtbox b{font-size:24px;color:var(--acc)}.mtbox span{font-size:13px;color:var(--mu)}
+.lk{display:flex;gap:8px}.lk .btn{white-space:nowrap}
+.editing{border-color:var(--acc)}.msg{font-size:14px;color:var(--ok);min-height:20px;margin-top:10px}
+.st{display:inline-block;padding:0 9px;border:1px solid var(--ln);border-radius:10px;font-size:12px}
+.st.scrap{border-color:var(--bad);color:var(--bad);font-weight:700}.st.used{border-color:var(--acc);color:var(--acc)}.st.stock{border-color:var(--ok);color:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:baseline;gap:6px;padding:6px 12px;border:1px solid var(--ln);border-radius:8px;background:var(--pn2);cursor:pointer}
+.chip b{font-size:18px;color:var(--acc)}.chip small{color:var(--mu)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}.chip.on b,.chip.on small{color:#fff}
+.ph{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.ph div{position:relative;width:84px;height:84px;border:1px solid var(--ln);border-radius:8px;overflow:hidden;background:var(--pn2);display:grid;place-items:center;font-size:12px;color:var(--mu)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph button{position:absolute;top:2px;right:2px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;line-height:1}
+.gal img{max-width:100%;border-radius:8px;margin-bottom:8px}
+dialog{border:1px solid var(--ln);border-radius:12px;background:var(--pn);color:var(--ink);width:min(560px,92vw);padding:18px;max-height:88vh}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.hi{padding:8px 0;border-bottom:1px solid var(--ln)}.hi small{color:var(--mu);display:block}.hi ul{margin:4px 0 0;padding-left:18px}
+.bars div{margin-bottom:10px}.bars i{display:block;height:8px;border-radius:4px;background:var(--pn2);margin-top:3px;overflow:hidden}.bars u{display:block;height:100%;background:var(--acc)}
+.pm{display:flex;align-items:center;gap:8px}.pm b{min-width:150px;text-align:center}
+/* auth */
+#auth{display:none;width:100%;min-height:100vh;align-items:center;justify-content:center;padding:20px}
+body.out #auth{display:flex}body.out #side,body.out .main{display:none}
+.lg{width:min(380px,100%);background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:26px}
+.lg img{width:90px;height:90px;display:block;margin:0 auto 10px;border-radius:10px}
+.lg h1{text-align:center;font-size:19px}.lg p{text-align:center;color:var(--mu);margin:2px 0 8px}
+.tabs{display:flex;gap:6px;margin:10px 0 2px}.tabs button{flex:1}
+.lg .btn.wide{width:100%;margin-top:16px}.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}
+/* sticker */
+#sticker{display:none;background:#fff;color:#000;box-sizing:border-box;padding:2mm;width:var(--w);height:var(--h);overflow:hidden;flex-direction:column;justify-content:space-between;font-family:"Sarabun","Noto Sans Thai",Tahoma,sans-serif}
+.st-mt{font-weight:800;font-size:calc(var(--h)*.27);line-height:1;border-bottom:.4mm solid #000;padding-bottom:1mm}
+.st-g{display:grid;grid-template-columns:1fr 1fr;gap:.6mm 3mm;font-size:calc(var(--h)*.105);line-height:1.15}.st-g small{font-size:.7em}
+.st-x{font-weight:800;border:.4mm solid #000;text-align:center;font-size:calc(var(--h)*.1)}
+@media(max-width:900px){
+ body{flex-direction:column}
+ #side{position:fixed;z-index:20;left:0;top:0;transform:translateX(-100%);transition:transform .2s;width:260px}
+ #side.open{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}
+ .mtop{display:flex;align-items:center;gap:10px;margin:-6px 0 12px}.mtop .btn{padding:6px 12px}
+ .main{padding:14px}.g2{grid-template-columns:1fr}.two{grid-template-columns:1fr}
+ input,select,textarea{font-size:16px;min-height:44px}.btn{min-height:42px;line-height:26px}.btn.sm{min-height:36px;line-height:24px}
+ .btns .btn{flex:1 1 100%}.tools select,.tools .btn{flex:1 1 45%}
+ .wrap{overflow:visible}table,thead,tbody,tr,td{display:block;width:100%;min-width:0}thead{display:none}
+ tbody tr{border:1px solid var(--ln);border-radius:10px;margin-bottom:10px;padding:6px 12px;background:var(--pn2)}
+ td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0;white-space:normal;text-align:right}
+ td[data-l]::before{content:attr(data-l);color:var(--mu);text-align:left;flex:none}td:empty{display:none}
+ tr.nd{padding:4px 12px}tr.nd td:not(.dt){display:none}
+ td.act{justify-content:flex-start;flex-wrap:wrap;gap:8px;padding-top:10px;margin-top:6px;border-top:1px solid var(--ln)}td.act .btn{flex:1 1 40%}
+ td.empty{display:block;text-align:center}.chip{flex:1 1 28%}.pm b{min-width:0;flex:1}
+}
+@media print{html,body{margin:0;background:#fff;display:block;min-height:0}#side,.main,#auth,dialog{display:none!important}#sticker{display:flex}}
+</style>
+</head>
+<body>
+<div id="auth"><div class="lg">
+  <img src="icon-192.png" alt="Double A"><h1>Elec Maintenance HTP</h1><p>ระบบบันทึกงานซ่อมบำรุง</p>
+  <div class="tabs"><button class="btn" id="tLogin" type="button">เข้าสู่ระบบ</button><button class="btn gh" id="tReg" type="button">สมัครสมาชิก</button></div>
+  <div id="fLogin">
+    <label for="lid">รหัสพนักงาน (User)</label><input id="lid" autocomplete="username">
+    <label for="lpw">รหัสผ่าน</label><input id="lpw" type="password" autocomplete="current-password">
+    <button class="btn wide" id="lgo" type="button">เข้าสู่ระบบ</button>
+  </div>
+  <div id="fReg" style="display:none">
+    <label for="rname">ชื่อ-สกุล</label><input id="rname" autocomplete="name">
+    <label for="rid">รหัสพนักงาน (User)</label><input id="rid" autocomplete="username">
+    <label for="rpw">ตั้งรหัสผ่าน (อย่างน้อย 6 ตัวอักษร)</label><input id="rpw" type="password" autocomplete="new-password">
+    <label for="rpw2">ยืนยันรหัสผ่าน</label><input id="rpw2" type="password" autocomplete="new-password">
+    <button class="btn wide" id="rgo" type="button">สมัครสมาชิก</button>
+  </div>
+  <div id="fSetup" style="display:none">
+    <p style="font-size:13px">สำหรับผู้ดูแลระบบ: ฐานข้อมูลเป็นไฟล์ JSON ใน GitHub Gist ใส่ Token ที่มีสิทธิ์อ่าน/เขียน Gist แล้วปล่อย Gist ID ว่างเพื่อสร้างฐานข้อมูลใหม่ หากองค์กรบังคับใช้ SSO ต้องอนุมัติ Token กับองค์กรก่อน</p>
+    <label for="stTok">GitHub Token</label><input id="stTok" type="password" autocomplete="off">
+    <label for="stGist">Gist ID (ว่าง = สร้างใหม่)</label><input id="stGist" autocomplete="off">
+    <label for="stAdmin">รหัสพนักงานผู้ดูแลระบบ (สร้างใหม่หรือเพิ่มสิทธิ์ใน Gist เดิม)</label><input id="stAdmin" autocomplete="off">
+    <button class="btn wide" id="stGo" type="button">เชื่อมต่อ / สร้างฐานข้อมูล</button>
+    <button class="btn gh wide" id="stLink" type="button" style="display:none;margin-top:8px">คัดลอกลิงก์ติดตั้งให้พนักงาน</button>
+  </div>
+  <div class="err" id="lerr" role="alert"></div>
+  <button class="btn gh sm" id="setupBtn" type="button" style="margin-top:6px">ตั้งค่าการเชื่อมต่อฐานข้อมูล</button>
+</div></div>
+
+<aside id="side">
+  <div class="brand"><img src="icon-192.png" alt="Double A"><span>Elec Maintenance HTP</span></div>
+  <nav id="nav" aria-label="เมนูหลัก"></nav>
+  <div class="sp"></div>
+  <div class="mu" id="sync" style="font-size:12px;padding:0 10px"></div>
+  <button class="ni" id="inst" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg><span>ติดตั้งแอป</span></button>
+  <div class="row"><span>Dark mode</span><label class="sw"><input type="checkbox" id="thm" aria-label="Dark mode"><span></span></label></div>
+  <div class="me"><div class="av" id="meAv"></div><div><b id="meName"></b><small class="mu" id="meId"></small></div></div>
+  <button class="ni" id="logout" type="button"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/></svg><span>Log out</span></button>
+</aside>
+
+<div class="main">
+<div class="mtop"><button class="btn gh" id="menuBtn" type="button" aria-label="เมนู">เมนู</button><b>Elec Maintenance HTP</b></div>
+
+<section class="page" id="pg-home">
+  <div class="top"><div><h1>Home</h1><div class="mu" id="hsub"></div></div></div>
+  <div class="grid" id="hstats"></div>
+  <div class="g2">
+    <div class="card"><div class="ch"><h3>สรุป Overhaul Motor รายเดือน (ตัว)</h3><select id="hy" style="width:auto" aria-label="ปี"></select></div><div id="hchart"></div></div>
+    <div class="card"><h3>สถานะมอเตอร์</h3><div class="bars" id="hstatus"></div></div>
+  </div>
+  <div class="card"><h3>ตารางสรุป Overhaul Motor แต่ละเดือน</h3>
+    <div class="wrap"><table style="min-width:420px"><thead><tr><th>เดือน</th><th class="n">Overhaul (ตัว)</th><th class="n">สะสม (ตัว)</th></tr></thead><tbody id="hmonths"></tbody></table></div></div>
+</section>
+
+<section class="page" id="pg-mform"><div class="top"><h1 id="mfTitle">เพิ่มมอเตอร์ใหม่</h1></div>
+<div class="card" id="mfBox">
+  <div class="mtbox"><b id="mtNo">MT-????</b><span id="mtNote"></span></div>
+  <label for="mtq">เคยลงข้อมูลมอเตอร์ตัวนี้แล้ว? พิมพ์เลข MT เพื่อดึงข้อมูลมาแก้ไข</label>
+  <div class="lk"><input id="mtq" list="mtList" placeholder="เช่น MT-0003"><button class="btn gh" id="mtGo" type="button">ดึงข้อมูล</button></div>
+  <datalist id="mtList"></datalist>
+  <label for="date">วันที่ Overhaul</label><input type="date" id="date">
+  <div class="two">
+    <div><label for="hp">Hp</label><input id="hp" type="number" step="any" inputmode="decimal"></div>
+    <div><label for="kw">kW</label><input id="kw" type="number" step="any" inputmode="decimal"></div>
+    <div><label for="pole">Pole</label><input id="pole" type="number" step="any" inputmode="decimal"></div>
+    <div><label for="rpm">RPM</label><input id="rpm" type="number" step="any" inputmode="decimal"></div>
+  </div>
+  <label for="frame">FRAME SIZE</label><input id="frame" placeholder="เช่น 132M">
+  <label for="mount">Mounting Type</label><select id="mount"></select>
+  <label for="brand">BRAND</label><select id="brand"></select>
+  <input id="brandOther" placeholder="ระบุยี่ห้อ" style="display:none;margin-top:6px">
+  <label for="store">สถานที่จัดเก็บ</label><select id="store"></select>
+  <label for="status">สถานะ</label><select id="status"></select>
+  <div id="usedRow" style="display:none"><label for="usedAt">นำไปใช้งานที่ (เครื่องจักร / ไลน์)</label><input id="usedAt"></div>
+  <label for="remark">Remark</label><textarea id="remark" rows="2"></textarea>
+  <label>รูปภาพ (แนบได้สูงสุด 4 รูป)</label>
+  <div class="ph" id="phBox"></div>
+  <label class="btn gh sm" for="phIn" style="display:inline-block;margin:0">เพิ่มรูป / ถ่ายรูป</label><input type="file" id="phIn" accept="image/*" multiple hidden>
+  <div class="btns">
+    <button class="btn" id="saveP" type="button">บันทึกและพิมพ์ Sticker</button>
+    <button class="btn gh" id="save" type="button">บันทึกอย่างเดียว</button>
+    <button class="btn gh" id="cancel" type="button" style="display:none">ยกเลิกการแก้ไข</button>
+    <button class="btn gh" id="clear" type="button">ล้างฟอร์ม</button>
+  </div>
+  <div class="msg" id="msg" role="status"></div>
+  <button class="btn gh sm" id="reprint" type="button" style="display:none"></button>
+  <details style="margin-top:16px"><summary class="mu" style="cursor:pointer">ตั้งค่าขนาด Sticker</summary>
+    <div class="two"><div><label for="sw">กว้าง (mm)</label><input id="sw" type="number" min="20" max="200"></div><div><label for="sh">สูง (mm)</label><input id="sh" type="number" min="15" max="200"></div></div>
+    <div class="btns"><button class="btn gh sm" id="testPrint" type="button">ทดสอบพิมพ์</button></div>
+    <div class="cnt">ในหน้าต่างพิมพ์ให้ตั้ง Margins = None และ Scale = 100%</div></details>
+</div></section>
+
+<section class="page" id="pg-mdata"><div class="top"><h1>Overhaul Motor · ข้อมูลที่เก็บไว้</h1></div>
+  <div class="card"><h3>จำนวนมอเตอร์แยกตาม Hp <span class="cnt" id="hpNote"></span></h3><div class="chips" id="hpChips"></div></div>
+  <div class="card">
+    <div class="tools"><input id="q" type="search" placeholder="ค้นหา (เลข MT, ยี่ห้อ, frame, remark ...)" aria-label="ค้นหา">
+      <select id="fHp"></select><select id="fBrand"></select><select id="fStore"></select><select id="fStatus"></select>
+      <button class="btn gh sm" id="reset" type="button">ล้างตัวกรอง</button></div>
+    <div class="tools"><button class="btn gh sm" id="refreshBtn" type="button">รีเฟรชข้อมูล</button><button class="btn gh sm" id="exCsv" type="button">ส่งออก CSV</button><button class="btn gh sm" id="exJson" type="button">สำรองข้อมูล (JSON)</button><button class="btn gh sm" id="imJson" type="button">นำเข้า JSON</button><input type="file" id="file" accept=".json" hidden></div>
+    <div class="wrap"><table><thead><tr><th>เลข MT</th><th>วันที่ Overhaul</th><th class="n">Hp</th><th class="n">kW</th><th class="n">Pole</th><th class="n">RPM</th><th>Frame</th><th>Mounting</th><th>Brand</th><th>ที่เก็บ</th><th>สถานะ</th><th>Remark</th><th>User</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="cnt" id="count"></div>
+  </div></section>
+
+<section class="page" id="pg-pform"><div class="top"><h1 id="pfTitle">เพิ่มแผนงานประจำวัน</h1></div>
+<div class="card" id="pfBox">
+  <label for="pdate">วันที่</label><input type="date" id="pdate">
+  <label for="pwo">Work Order</label><input id="pwo" placeholder="เช่น WO-2026-0001">
+  <label for="pdesc">Description work</label><textarea id="pdesc" rows="3"></textarea>
+  <label for="ppeople">ผู้ปฏิบัติงาน</label><input id="ppeople" placeholder="พิมพ์ชื่อ หรือเลือกจากรายชื่อด้านล่าง (หลายคนคั่นด้วย ,)">
+  <select id="ppick" style="margin-top:6px" aria-label="เลือกผู้ปฏิบัติงาน"></select>
+  <label for="prem">Remark</label><textarea id="prem" rows="2"></textarea>
+  <div class="btns"><button class="btn" id="psave" type="button">บันทึก</button><button class="btn gh" id="pcancel" type="button" style="display:none">ยกเลิกการแก้ไข</button><button class="btn gh" id="pclear" type="button">ล้างฟอร์ม</button></div>
+  <div class="msg" id="pmsg" role="status"></div>
+</div></section>
+
+<section class="page" id="pg-pdata"><div class="top"><h1>แผนงานประจำวัน · ข้อมูลที่เก็บไว้</h1></div>
+  <div class="card">
+    <div class="tools"><div class="pm"><button class="btn gh sm" id="pPrev" type="button" aria-label="เดือนก่อน">&lt;</button><b id="pmL"></b><button class="btn gh sm" id="pNext" type="button" aria-label="เดือนถัดไป">&gt;</button><button class="btn gh sm" id="pToday" type="button">เดือนนี้</button></div>
+      <input id="pq" type="search" placeholder="ค้นหาทุกเดือน (Work Order, งาน, ผู้ปฏิบัติงาน ...)" aria-label="ค้นหา"><button class="btn gh sm" id="pCsv" type="button">ส่งออก CSV</button></div>
+    <div class="wrap"><table><thead><tr><th>วันที่</th><th>Work Order</th><th>Description work</th><th>ผู้ปฏิบัติงาน</th><th>Remark</th><th>User</th><th></th></tr></thead><tbody id="prows"></tbody></table></div>
+    <div class="cnt" id="pcount"></div>
+  </div></section>
+</div>
+
+<dialog id="dlg"><h3 id="dlgT"></h3><div id="dlgB"></div><div class="btns"><button class="btn gh" id="dlgX" type="button">ปิด</button></div></dialog>
+<div id="sticker" aria-hidden="true"></div>
+
+<script src="main.js"></script>
+</body>
+</html>
