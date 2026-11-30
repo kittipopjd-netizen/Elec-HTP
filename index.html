@@ -320,7 +320,9 @@ async function gh(path,method="GET",body){
   return j;
 }
 const J=(s,d)=>{try{const v=JSON.parse(s);return v==null?d:v}catch(e){return d}};
-const lines=s=>String(s||"").split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith("#"));
+// ทำรหัสพนักงานให้เป็นรูปแบบเดียวกัน และลบอักขระซ่อนที่อาจติดมาจากการ copy/paste
+const cleanId=s=>String(s||"").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").trim();
+const lines=s=>String(s||"").split(/\r?\n/).map(cleanId).filter(x=>x&&!x.startsWith("#"));
 async function readState(sha){
   const g=await gh(`/gists/${CFG.gist}${sha?"/"+sha:""}`),f={};
   for(const [n,x] of Object.entries(g.files))f[n]=x.truncated?await (await fetch(x.raw_url)).text():x.content;
@@ -353,20 +355,20 @@ function noteFail(id){const o=lockInfo(),now=Date.now(),x=o[id]&&o[id].u>now?o[i
 function clearFail(id){const o=lockInfo();delete o[id];try{localStorage.setItem("oh_f",JSON.stringify(o))}catch(e){}}
 
 async function api_login(id,pw){
-  id=String(id||"").trim();pw=String(pw||"");
+  id=cleanId(id);pw=String(pw||"");
   if(locked(id))return{ok:false,msg:"ใส่รหัสผิดหลายครั้ง กรุณารอ 10 นาทีแล้วลองใหม่"};
   const st=await readState(),u=st.users[id];
   if(!st.allowed.includes(id)||!u||await pbk(pw,u.salt)!==u.hash){noteFail(id);return{ok:false,msg:"รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง (ถ้ายังไม่เคยสมัคร กรุณากด สมัครสมาชิก)"}}
   clearFail(id);return{ok:true,token:id,me:{id,name:u.name||id}};
 }
 async function api_register(name,id,pw){
-  name=String(name||"").trim();id=String(id||"").trim();pw=String(pw||"");
+  name=String(name||"").trim();id=cleanId(id);pw=String(pw||"");
   if(!name||!id)return{ok:false,msg:"กรุณากรอกชื่อ-สกุลและรหัสพนักงาน"};
   if(pw.length<6)return{ok:false,msg:"รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร"};
   const salt=uuid(),hash=await pbk(pw,salt);
   return mutate(st=>{
     const rs=st.reset.includes(id);
-    if(!st.allowed.includes(id))return{res:{ok:false,msg:"รหัสพนักงานนี้ยังไม่ได้รับอนุญาต กรุณาติดต่อผู้ดูแลระบบ"}};
+    if(!st.allowed.includes(id))return{res:{ok:false,msg:`รหัส ${id} ไม่อยู่ใน allowed.txt ของ Gist ${CFG.gist} (ระบบอ่านพบ: ${st.allowed.join(", ")||"ไม่มีรหัส"})`}};
     if(st.users[id]&&!rs)return{res:{ok:false,msg:"รหัสพนักงานนี้สมัครสมาชิกแล้ว ถ้าลืมรหัสผ่านให้ติดต่อผู้ดูแลระบบ"}};
     st.users[id]={name,salt,hash,at:Date.now()};
     const files={"users.json":st.users};
@@ -799,7 +801,7 @@ function showSetup(){
 }
 $("setupBtn").onclick=showSetup;
 async function doSetup(){
-  const t=$("stTok").value.trim()||(CFG&&CFG.token)||"",g=$("stGist").value.trim(),a=$("stAdmin").value.trim(),old=CFG;
+  const t=$("stTok").value.trim()||(CFG&&CFG.token)||"",g=$("stGist").value.trim(),a=cleanId($("stAdmin").value),old=CFG;
   if(!t){err("กรุณากรอก GitHub Token");return}
   $("stGo").disabled=true;err("กำลังเชื่อมต่อ...");
   try{
@@ -837,5 +839,5 @@ fillSelects();fillLists();resetForm();resetP();setMe(ME);applyAuth();
 if(!CFG)showSetup();
 if(TOKEN){refresh().then(()=>{poll=setInterval(checkRev,SYNC_MS)}).catch(()=>{})}
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a628145d6c73d335',t:'MTc5NjAyMzEyMQ=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a628145d6c73d335',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a628292488e0694f',t:'MTc5NjAyMzk3Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a628292488e0694f',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
