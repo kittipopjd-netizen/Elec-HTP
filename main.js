@@ -1,0 +1,590 @@
+const BRANDS=["TECO","SIEMENS","HARDEN","SMB","Guange","KRAMER","CALPEDA","Bardigital"];
+const STORES=["Store เถื่อน","Store HTP","หลัง Store"];
+const MOUNTS=["B3","B5","B14","B34","B35"];
+const ST={stock:"ในสต็อก",used:"นำไปใช้งานแล้ว",scrap:"เสียหาย ซ่อมไม่ได้"};
+const LBL={date:"วันที่",hp:"Hp",kw:"kW",pole:"Pole",rpm:"RPM",frame:"Frame",mount:"Mounting",brand:"Brand",store:"ที่เก็บ",status:"สถานะ",usedAt:"ใช้งานที่",remark:"Remark",photos:"รูปภาพ",wo:"Work Order",desc:"Description work",people:"ผู้ปฏิบัติงาน"};
+const MN=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+const MS=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+const WD=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
+const OTHER="อื่นๆ",SK="overhaul_settings_v1",SYNC_MS=120000; // ลดการใช้ GitHub API เมื่อพนักงานหลายคนเปิดพร้อมกัน
+const NAV=[["home","Home","home"],{g:"Overhaul Motor",items:[["mform","กรอกข้อมูล"],["mdata","ข้อมูลที่เก็บไว้"]]},{g:"แผนงานประจำวัน",items:[["pform","กรอกข้อมูล"],["pdata","ข้อมูลที่เก็บไว้"]]}]; // เพิ่มเมนูใหม่ในอนาคตที่นี่
+const IC={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num=m=>parseInt(String(m).slice(3))||0;
+const hpKey=v=>v===""||v==null?"":String(parseFloat(v));
+const pad=n=>String(n).padStart(2,"0");
+function today(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function fmtDate(s){if(!s)return"";const[a,b,c]=s.split("-");return `${c}/${b}/${a}`}
+function fmtTs(t){return new Date(t).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"})}
+function addM(ym,n){const[y,m]=ym.split("-").map(Number),d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`}
+function dayLbl(ds){const[y,m,d]=ds.split("-").map(Number);return WD[new Date(y,m-1,d).getDay()]+" "+fmtDate(ds)}
+
+let M=[],P=[],PEOPLE=[],REV="",ME=null,TOKEN="",PAGE="home",busy=false,poll=null;
+let mEdit=null,mVer=null,pEdit=null,pVer=null,last=null,PM=today().slice(0,7),HY=+today().slice(0,4);
+const ph={keep:[],add:[]},PC={};
+let S=(()=>{try{return Object.assign({w:70,h:40},JSON.parse(localStorage.getItem(SK)))}catch(e){return{w:70,h:40}}})();
+try{TOKEN=sessionStorage.getItem("oh_t")||"";ME=JSON.parse(sessionStorage.getItem("oh_me")||"null")}catch(e){}
+
+/* ===== ฐานข้อมูล: GitHub Gist (ไฟล์ JSON) ===== */
+let CFG=null;try{CFG=JSON.parse(localStorage.getItem("oh_cfg")||"null")}catch(e){}
+(function(){const m=/#setup=([^&]+)/.exec(location.hash);if(!m)return;
+  try{const o=JSON.parse(atob(decodeURIComponent(m[1])));if(o.g&&o.t){CFG={gist:o.g,token:o.t};localStorage.setItem("oh_cfg",JSON.stringify(CFG))}}catch(e){}
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}})();
+const fmtMt=n=>"MT-"+String(n).padStart(4,"0");
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+async function pbk(pw,salt){
+  if(!crypto.subtle)throw new Error("เบราว์เซอร์นี้ไม่รองรับการเข้ารหัส (ต้องเปิดผ่าน https)");
+  const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  return hex(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:150000},k,256));
+}
+function ghError(r,j,path,method){
+  const msg=String(j&&j.message||"").trim(),low=msg.toLowerCase();
+  const remain=r.headers.get("x-ratelimit-remaining"),retry=r.headers.get("retry-after"),reset=Number(r.headers.get("x-ratelimit-reset"));
+  if(r.status===401)return "Token ไม่ถูกต้อง หมดอายุ หรือถูกเพิกถอน กรุณาสร้าง Token ใหม่";
+  if(r.status===404)return "ไม่พบฐานข้อมูล (Gist ID ผิด, Gist ถูกลบ หรือ Token ไม่มีสิทธิ์เข้าถึง)";
+  if(r.status===429||remain==="0"||low.includes("rate limit")||low.includes("secondary rate")){
+    const when=retry?` ลองใหม่อีกครั้งในประมาณ ${retry} วินาที`:reset?` ลองใหม่หลัง ${new Date(reset*1000).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})}`:" กรุณารอสักครู่แล้วลองใหม่";
+    return "GitHub จำกัดจำนวนการเรียกใช้งาน"+when;
+  }
+  if(r.status===403){
+    const action=method==="POST"&&path==="/gists"?"สร้าง Gist":"เข้าถึง Gist";
+    return `GitHub ปฏิเสธสิทธิ์${action} (403) กรุณาตรวจว่า Token มีสิทธิ์อ่าน/เขียน Gist และอนุมัติ SSO แล้ว${msg?` — ${msg}`:""}`;
+  }
+  if(r.status===422)return `ข้อมูลที่ส่งให้ GitHub ไม่ถูกต้อง (422)${msg?` — ${msg}`:""}`;
+  return `${msg||"GitHub API error"} (HTTP ${r.status})`;
+}
+async function gh(path,method="GET",body){
+  if(!CFG||!CFG.token)throw new Error("ยังไม่ได้ตั้งค่าการเชื่อมต่อฐานข้อมูล");
+  let r;
+  try{
+    r=await fetch("https://api.github.com"+path,{method,headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+CFG.token,"X-GitHub-Api-Version":"2022-11-28",...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined});
+  }catch(e){
+    throw new Error("เชื่อมต่อ GitHub ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต, URL เว็บไซต์ และการบล็อก api.github.com");
+  }
+  if(r.status===204)return null;
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(ghError(r,j,path,method));
+  return j;
+}
+const J=(s,d)=>{try{const v=JSON.parse(s);return v==null?d:v}catch(e){return d}};
+// ทำรหัสพนักงานให้เป็นรูปแบบเดียวกัน และลบอักขระซ่อนที่อาจติดมาจากการ copy/paste
+const cleanId=s=>String(s||"").normalize("NFKC").replace(/[\u200B-\u200D\u2060\uFEFF]/g,"").trim();
+const lines=s=>String(s||"").split(/\r?\n/).map(cleanId).filter(x=>x&&!x.startsWith("#"));
+async function readState(sha){
+  const g=await gh(`/gists/${CFG.gist}${sha?"/"+sha:""}`),f={};
+  for(const [n,x] of Object.entries(g.files))f[n]=x.truncated?await (await fetch(x.raw_url)).text():x.content;
+  const ver=g.history[0].version;
+  return{ver,expect:ver,raw:f,motors:J(f["motors.json"],[]),plans:J(f["plans.json"],[]),users:J(f["users.json"],{}),meta:J(f["meta.json"],{counter:0}),
+    hm:J(f["hist_motor.json"],[]),hp:J(f["hist_plan.json"],[]),allowed:lines(f["allowed.txt"]),reset:lines(f["reset.txt"])};
+}
+async function headVer(){return (await gh(`/gists/${CFG.gist}/commits?per_page=1`))[0].version}
+/* เขียนแบบ optimistic: ถ้ามีคนบันทึกแทรกระหว่างอ่านกับเขียน (ตรวจจาก commit ก่อนหน้า) จะคำนวณใหม่บนข้อมูลล่าสุดแล้วเขียนซ้ำ */
+async function mutate(op){
+  let st=await readState();
+  for(let i=0;i<8;i++){
+    const out=op(st);if(!out.files)return out.res;
+    const files={};for(const [n,v] of Object.entries(out.files))files[n]=v===null?null:{content:typeof v==="string"?v:JSON.stringify(v)};
+    const g=await gh(`/gists/${CFG.gist}`,"PATCH",{files}),h=g.history||[];
+    if(!h[1]||h[0].version===st.expect||h[1].version===st.expect)return out.res;
+    st=await readState(h[1].version);st.expect=h[0].version;
+  }
+  throw new Error("มีการบันทึกพร้อมกันจำนวนมาก กรุณาลองใหม่อีกครั้ง");
+}
+const TBL={motor:{key:"motors",file:"motors.json",hkey:"hm",hfile:"hist_motor.json",ref:"mt",fields:["date","hp","kw","pole","rpm","frame","mount","brand","store","status","usedAt","remark","photos"]},
+  plan:{key:"plans",file:"plans.json",hkey:"hp",hfile:"hist_plan.json",ref:"id",fields:["date","wo","desc","people","remark"]}};
+const need=(st,uid)=>{if(!st.allowed.includes(uid)||!st.users[uid])throw new Error("UNAUTHORIZED")};
+const initFiles=a=>({"allowed.txt":{content:"# รายชื่อรหัสพนักงานที่อนุญาตให้ใช้ระบบ (หนึ่งรหัสต่อบรรทัด) เพิ่ม/ลบได้ที่ไฟล์นี้\n"+a+"\n"},
+  "reset.txt":{content:"# ใส่รหัสพนักงานที่ต้องการรีเซ็ตรหัสผ่านไว้ที่นี่ (หนึ่งรหัสต่อบรรทัด) คนนั้นจะสมัครตั้งรหัสใหม่ได้\n"},
+  "users.json":{content:"{}"},"meta.json":{content:'{"counter":0}'},"motors.json":{content:"[]"},"plans.json":{content:"[]"},"hist_motor.json":{content:"[]"},"hist_plan.json":{content:"[]"}});
+function lockInfo(){try{return JSON.parse(localStorage.getItem("oh_f")||"{}")}catch(e){return{}}}
+function locked(id){const x=lockInfo()[id];return !!x&&x.n>=5&&x.u>Date.now()}
+function noteFail(id){const o=lockInfo(),now=Date.now(),x=o[id]&&o[id].u>now?o[id]:{n:0,u:now+6e5};x.n++;o[id]=x;try{localStorage.setItem("oh_f",JSON.stringify(o))}catch(e){}}
+function clearFail(id){const o=lockInfo();delete o[id];try{localStorage.setItem("oh_f",JSON.stringify(o))}catch(e){}}
+
+async function api_login(id,pw){
+  id=cleanId(id);pw=String(pw||"");
+  if(locked(id))return{ok:false,msg:"ใส่รหัสผิดหลายครั้ง กรุณารอ 10 นาทีแล้วลองใหม่"};
+  const st=await readState(),u=st.users[id];
+  if(!st.allowed.includes(id)||!u||await pbk(pw,u.salt)!==u.hash){noteFail(id);return{ok:false,msg:"รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง (ถ้ายังไม่เคยสมัคร กรุณากด สมัครสมาชิก)"}}
+  clearFail(id);return{ok:true,token:id,me:{id,name:u.name||id}};
+}
+async function api_register(name,id,pw){
+  name=String(name||"").trim();id=cleanId(id);pw=String(pw||"");
+  if(!name||!id)return{ok:false,msg:"กรุณากรอกชื่อ-สกุลและรหัสพนักงาน"};
+  if(pw.length<6)return{ok:false,msg:"รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร"};
+  const salt=uuid(),hash=await pbk(pw,salt);
+  return mutate(st=>{
+    const rs=st.reset.includes(id);
+    if(!st.allowed.includes(id))return{res:{ok:false,msg:`รหัส ${id} ไม่อยู่ใน allowed.txt ของ Gist ${CFG.gist} (ระบบอ่านพบ: ${st.allowed.join(", ")||"ไม่มีรหัส"})`}};
+    if(st.users[id]&&!rs)return{res:{ok:false,msg:"รหัสพนักงานนี้สมัครสมาชิกแล้ว ถ้าลืมรหัสผ่านให้ติดต่อผู้ดูแลระบบ"}};
+    st.users[id]={name,salt,hash,at:Date.now()};
+    const files={"users.json":st.users};
+    if(rs)files["reset.txt"]=String(st.raw["reset.txt"]||"").split(/\r?\n/).filter(l=>l.trim()!==id).join("\n")||"# reset";
+    return{files,res:{ok:true,token:id,me:{id,name}}};
+  });
+}
+async function api_rev(uid){return headVer()}
+async function api_list(uid){
+  const st=await readState();need(st,uid);
+  return{motors:st.motors,plans:st.plans,rev:st.ver,me:{id:uid,name:st.users[uid].name||uid},
+    people:Object.entries(st.users).filter(([i,u])=>st.allowed.includes(i)&&u.name).map(([i,u])=>({id:i,name:u.name}))};
+}
+async function api_history(uid,kind,ref){
+  const T=TBL[kind],st=await readState();need(st,uid);
+  return st[T.hkey].filter(h=>String(h.ref)===String(ref)).map(h=>({ts:h.ts,u:h.user,act:h.act,ch:h.ch||[]})).sort((a,b)=>b.ts-a.ts);
+}
+/* รูปภาพ: เก็บเป็นไฟล์ข้อความ base64 ใน Gist ย่อย (secret) ต่อการบันทึก 1 ครั้ง เพื่อไม่ให้ไฟล์ฐานข้อมูลหลักใหญ่ขึ้น */
+async function putPhotos(list){
+  if(!list.length)return[];
+  const files={},t=Date.now();list.forEach((d,i)=>files[`ph_${t}_${i}.b64`]={content:d});
+  const g=await gh("/gists","POST",{description:"OH photos",public:false,files});
+  return Object.keys(files).map(n=>g.id+":"+n);
+}
+async function dropPhotos(refs){
+  const by={};refs.forEach(r=>{const[g,n]=r.split(":");(by[g]=by[g]||[]).push(n)});
+  for(const g of Object.keys(by)){try{const d=await gh("/gists/"+g);
+    if(Object.keys(d.files).every(n=>by[g].includes(n)))await gh("/gists/"+g,"DELETE");
+    else{const f={};by[g].forEach(n=>f[n]=null);await gh("/gists/"+g,"PATCH",{files:f})}}catch(e){}}
+}
+async function api_photo(uid,ref){
+  const[gid,name]=String(ref).split(":"),g=await gh("/gists/"+gid),f=g.files&&g.files[name];
+  if(!f)throw new Error("ไม่พบรูป");
+  return f.truncated?await (await fetch(f.raw_url)).text():f.content;
+}
+function saveOp(st,T,kind,uid,rec,expVer,refs){
+  need(st,uid);
+  const list=st[T.key],hist=st[T.hkey],now=Date.now(),clean={};
+  T.fields.forEach(k=>clean[k]=String(rec[k]==null?"":rec[k]).trim());
+  if(!clean.date)throw new Error("กรุณาระบุวันที่");
+  if(kind==="plan"&&!clean.wo&&!clean.desc)throw new Error("กรุณากรอก Work Order หรือรายละเอียดงาน");
+  const isNew=!rec.id;let cur=null,idx=-1;
+  if(!isNew){idx=list.findIndex(r=>r.id===rec.id);if(idx<0)return{res:{gone:true}};cur=list[idx];
+    if(expVer!==null&&expVer!==undefined&&cur.version!==Number(expVer))return{res:{conflict:true,current:cur}}}
+  let o,trash=[],used=[];
+  if(isNew){o={id:uuid(),user:uid,createdAt:now,updatedAt:now,updatedBy:uid,version:1};
+    if(kind==="motor"){const c=Math.max(st.meta.counter||0,0,...list.map(r=>num(r.mt)))+1;o.mt=fmtMt(c);st.meta.counter=c}}
+  else o={...cur};
+  if(kind==="motor"){
+    const have=isNew?[]:String(cur.photos||"").split(",").filter(Boolean),keep=String(clean.photos).split(",").filter(x=>have.includes(x));
+    trash=have.filter(x=>!keep.includes(x));used=refs.slice(0,Math.max(0,4-keep.length));clean.photos=keep.concat(used).join(",");
+  }
+  const ch=isNew?[]:T.fields.filter(k=>String(cur[k]??"")!==clean[k]).map(k=>({k,a:cur[k]??"",b:clean[k]}));
+  if(!isNew&&!ch.length)return{res:{ok:true,rec:cur,noChange:true,changes:0,used:[],trash:[]}};
+  Object.assign(o,clean);if(!isNew){o.updatedAt=now;o.updatedBy=uid;o.version=cur.version+1}
+  if(isNew)list.unshift(o);else list[idx]=o;
+  hist.push({ts:now,ref:o[T.ref],user:uid,act:isNew?"บันทึกครั้งแรก":"แก้ไขข้อมูล",ch});
+  const files={[T.file]:list,[T.hfile]:hist};if(kind==="motor")files["meta.json"]=st.meta;
+  return{files,res:{ok:true,rec:o,isNew,changes:ch.length,used,trash}};
+}
+async function api_save(uid,kind,rec,expVer,newPhotos){
+  const T=TBL[kind];if(!T)throw new Error("ชนิดข้อมูลไม่ถูกต้อง");
+  const kept=kind==="motor"?String(rec.photos||"").split(",").filter(Boolean).length:0;
+  const refs=kind==="motor"?await putPhotos((newPhotos||[]).filter(d=>/^data:image\/(jpeg|png|webp);base64,/.test(d)).slice(0,Math.max(0,4-kept))):[];
+  let res;
+  try{res=await mutate(st=>saveOp(st,T,kind,uid,rec,expVer,refs))}catch(e){await dropPhotos(refs);throw e}
+  if(kind==="motor"){const un=refs.filter(r=>!(res.used||[]).includes(r));if(un.length)await dropPhotos(un);if(res.trash&&res.trash.length)await dropPhotos(res.trash)}
+  return res;
+}
+async function api_delete(uid,kind,id,expVer){
+  const T=TBL[kind];if(!T)throw new Error("ชนิดข้อมูลไม่ถูกต้อง");
+  return mutate(st=>{need(st,uid);const list=st[T.key],i=list.findIndex(r=>r.id===id);if(i<0)return{res:{ok:true}};const cur=list[i];
+    if(expVer!=null&&cur.version!==Number(expVer))return{res:{conflict:true,current:cur}};
+    list.splice(i,1);st[T.hkey].push({ts:Date.now(),ref:cur[T.ref],user:uid,act:"ลบรายการ",ch:[],snap:cur});
+    return{files:{[T.file]:list,[T.hfile]:st[T.hkey]},res:{ok:true}}});
+}
+async function api_import(uid,arr){
+  if(!Array.isArray(arr))throw new Error("รูปแบบข้อมูลไม่ถูกต้อง");
+  return mutate(st=>{need(st,uid);
+    const now=Date.now(),ids=new Set(st.motors.map(r=>r.id)),mts=new Set(st.motors.map(r=>r.mt));
+    let c=Math.max(st.meta.counter||0,0,...st.motors.map(r=>num(r.mt)),...arr.map(r=>r?num(r.mt):0),0),renum=0;
+    const inc=arr.filter(r=>r&&r.id&&!ids.has(String(r.id)));
+    inc.filter(r=>!r.mt).sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(r=>{r.mt=fmtMt(++c)});
+    inc.forEach(r=>{
+      if(mts.has(r.mt)){r.mt=fmtMt(++c);renum++}mts.add(r.mt);
+      const ts=Number(r.ts)||now,o={id:String(r.id),mt:r.mt};
+      TBL.motor.fields.forEach(k=>o[k]=String(r[k]==null?"":r[k]));
+      o.photos="";if(o.store==="Store เดือน")o.store="Store เถื่อน";o.status=o.status||"stock";
+      o.user=String(r.user||"");o.createdAt=ts;o.updatedAt=ts;o.updatedBy=o.user;o.version=1;st.motors.push(o);
+      (Array.isArray(r.history)?r.history:[]).forEach(h=>st.hm.push({ts:Number(h.ts)||ts,ref:o.mt,user:String(h.u||""),act:String(h.act||""),ch:h.ch||[]}));
+      st.hm.push({ts:now,ref:o.mt,user:uid,act:"นำเข้าจากไฟล์สำรอง",ch:[]});
+    });
+    st.meta.counter=c;
+    return{files:{"motors.json":st.motors,"hist_motor.json":st.hm,"meta.json":st.meta},res:{added:inc.length,skipped:arr.length-inc.length,renumbered:renum}};
+  });
+}
+const API={api_login,api_register,api_list,api_rev,api_save,api_delete,api_history,api_photo,api_import};
+async function api(fn,...a){
+  try{return await API[fn](...a)}
+  catch(e){if(e&&e.message==="UNAUTHORIZED")logout("สิทธิ์การเข้าใช้งานถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่");throw e}
+}
+const call=(fn,...a)=>api(fn,TOKEN,...a);
+
+const L=k=>k==="motor"?M:P;
+function upsert(k,r){const l=L(k),i=l.findIndex(d=>d.id===r.id);if(i>=0)l[i]=r;else l.unshift(r)}
+function stamp(t){$("sync").textContent=t||"อัปเดตล่าสุด "+new Date().toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})}
+async function refresh(){
+  const r=await call("api_list");M=r.motors;P=r.plans;PEOPLE=r.people;REV=r.rev;setMe(r.me);
+  fillLists();render();stamp();
+  const c=mEdit&&M.find(d=>d.id===mEdit);
+  if(c&&c.version!==mVer)say("คำเตือน: "+c.mt+" ถูกแก้ไขโดย "+(c.updatedBy||"ผู้อื่น")+" ระหว่างที่คุณกำลังแก้ไข ถ้ากดบันทึกระบบจะถามยืนยัน");
+  const q=pEdit&&P.find(d=>d.id===pEdit);
+  if(q&&q.version!==pVer)psay("คำเตือน: รายการนี้ถูกแก้ไขโดย "+(q.updatedBy||"ผู้อื่น")+" ระหว่างที่คุณกำลังแก้ไข");
+}
+async function checkRev(){
+  if(!TOKEN||document.hidden||busy)return;
+  try{const v=await call("api_rev");if(v!==REV)await refresh();else stamp()}catch(e){stamp("เชื่อมต่อไม่ได้")}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkRev()});
+function setBusy(b){busy=b;$("save").disabled=$("saveP").disabled=$("psave").disabled=b}
+async function doSave(kind,rec,ver,add,say2){
+  let res=await call("api_save",kind,rec,ver,add||[]);
+  if(res.gone){say2("รายการนี้ถูกลบโดยผู้อื่นแล้ว");await refresh();return null}
+  if(res.conflict){
+    const c=res.current;
+    if(confirm(`รายการนี้ถูกแก้ไขโดย ${c.updatedBy||"ผู้อื่น"} เมื่อ ${fmtTs(c.updatedAt)} ระหว่างที่คุณกำลังแก้ไข\n\nOK = โหลดข้อมูลล่าสุดมาแก้ไขใหม่ (ค่าที่คุณกรอกจะหายไป)\nCancel = ดูตัวเลือกอื่น`)){upsert(kind,c);return{reload:c}}
+    if(!confirm("ต้องการบันทึกทับข้อมูลล่าสุดด้วยค่าที่คุณกรอกหรือไม่?")){say2("ยังไม่ได้บันทึก (ข้อมูลถูกแก้ไขโดยผู้อื่นแล้ว)");return null}
+    res=await call("api_save",kind,rec,c.version,add||[]);
+    if(res.conflict){say2("มีคนแก้ไขซ้ำอีกครั้ง กรุณาลองใหม่");return null}
+  }
+  return res;
+}
+async function delRec(kind,id){
+  const r=L(kind).find(d=>d.id===id);if(!r)return;
+  const nm=kind==="motor"?r.mt:(r.wo||"แผนงาน");
+  if(!confirm(`ลบ ${nm} พร้อมประวัติทั้งหมด?`+(kind==="motor"?'\nถ้าเสียหายใช้ไม่ได้ ให้ใช้สถานะ "เสียหาย ซ่อมไม่ได้" แทนการลบ':"")))return;
+  try{
+    const res=await call("api_delete",kind,id,r.version);
+    if(res.conflict){alert("รายการนี้ถูกแก้ไขโดยผู้อื่นแล้ว กรุณาตรวจสอบข้อมูลล่าสุดก่อนลบ");upsert(kind,res.current)}
+    else{const l=L(kind),i=l.findIndex(d=>d.id===id);if(i>=0)l.splice(i,1)}
+    fillLists();render();
+  }catch(e){alert("ลบไม่สำเร็จ: "+(e.message||e))}
+}
+async function showHist(kind,id){
+  const r=L(kind).find(d=>d.id===id);if(!r)return;
+  const ref=kind==="motor"?r.mt:r.id;
+  $("dlgT").textContent="ประวัติ "+(kind==="motor"?r.mt:(r.wo||"แผนงาน"));$("dlgB").textContent="กำลังโหลด...";$("dlg").showModal();
+  try{
+    const h=await call("api_history",kind,ref);
+    $("dlgB").innerHTML=h.map(x=>`<div class="hi"><b>${esc(x.act)}</b><small>${fmtTs(x.ts)}${x.u?" โดย "+esc(x.u):""}</small>${x.ch&&x.ch.length?"<ul>"+x.ch.map(c=>`<li>${esc(LBL[c.k]||c.k)}: ${esc(hv(c.k,c.a))} → ${esc(hv(c.k,c.b))}</li>`).join("")+"</ul>":""}</div>`).join("")||"ไม่มีประวัติ";
+  }catch(e){$("dlgB").textContent="โหลดประวัติไม่สำเร็จ: "+(e.message||e)}
+}
+function hv(k,v){return k==="status"?(ST[v]||v||"-"):k==="date"?fmtDate(v):k==="photos"?String(v||"").split(",").filter(Boolean).length+" รูป":(v||"-")}
+$("dlgX").onclick=()=>$("dlg").close();
+
+/* ---- ธีม / เมนู ---- */
+function setTheme(t){document.documentElement.dataset.theme=t;$("thm").checked=t==="dark";try{localStorage.setItem("oh_theme",t)}catch(e){}}
+$("thm").onchange=()=>setTheme($("thm").checked?"dark":"light");
+try{setTheme(localStorage.getItem("oh_theme")||"dark")}catch(e){setTheme("dark")}
+$("nav").innerHTML=NAV.map(n=>Array.isArray(n)?`<button class="ni" data-go="${n[0]}">${ico(n[2])}<span>${n[1]}</span></button>`:
+ `<div class="grp"><button class="lab" data-t="1"><span>${n.g}</span><span>▾</span></button><div class="sub">${n.items.map(i=>`<button class="ni" data-go="${i[0]}">${ico(i[0].endsWith("form")?"pen":"list")}<span>${i[1]}</span></button>`).join("")}</div></div>`).join("");
+$("nav").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.go){go(b.dataset.go);$("side").classList.remove("open")}else if(b.dataset.t)b.parentNode.classList.toggle("shut")};
+$("menuBtn").onclick=()=>$("side").classList.toggle("open");
+function go(p){PAGE=p;route()}
+function route(){
+  document.querySelectorAll(".page").forEach(e=>e.classList.toggle("on",e.id==="pg-"+PAGE));
+  document.querySelectorAll("#nav .ni").forEach(e=>e.classList.toggle("on",e.dataset.go===PAGE));
+  render();window.scrollTo(0,0);
+}
+function render(){if(PAGE==="home")renderHome();else if(PAGE==="mdata")renderMotors();else if(PAGE==="pdata")renderPlans()}
+function setMe(m){ME=m;if(m){try{sessionStorage.setItem("oh_me",JSON.stringify(m))}catch(e){}$("meName").textContent=m.name;$("meId").textContent="User "+m.id;$("meAv").textContent=(m.name||m.id).trim().charAt(0).toUpperCase()}}
+
+/* ---- Home / Dashboard ---- */
+function renderHome(){
+  const t=today(),ym=t.slice(0,7),pm=addM(ym,-1),ymOf=r=>(r.date||"").slice(0,7);
+  const cm=m=>M.filter(r=>ymOf(r)===m).length,a=cm(ym),b=cm(pm),cs=s=>M.filter(r=>r.status===s).length;
+  const dl=b?Math.round((a-b)/b*100):null;
+  const dh=dl===null?`<span class="dl">เดือนก่อน ${b} ตัว</span>`:`<span class="dl ${dl>=0?"up":"dn"}">${dl>=0?"▲":"▼"} ${Math.abs(dl)}% vs เดือนก่อน (${b} ตัว)</span>`;
+  const card=(l,v,s)=>`<div class="card stat"><small>${l}</small><b>${v}</b>${s||""}</div>`;
+  $("hsub").textContent=`สรุปข้อมูล ณ ${fmtDate(t)}`;
+  $("hstats").innerHTML=card("มอเตอร์ทั้งหมดในระบบ",M.length,`<span class="dl">ในสต็อก ${cs("stock")} · ใช้งานอยู่ ${cs("used")}</span>`)+
+    card(`Overhaul เดือน${MN[+ym.slice(5)-1]}`,a+" ตัว",dh)+card("ซ่อมไม่ได้ (เสียหาย)",cs("scrap")+" ตัว")+
+    card("แผนงานวันนี้",P.filter(r=>r.date===t).length+" งาน",`<span class="dl">เดือนนี้ ${P.filter(r=>ymOf(r)===ym).length} งาน</span>`);
+  const years=[...new Set([...M.map(r=>+ymOf(r).slice(0,4)).filter(Boolean),+t.slice(0,4)])].sort((x,y)=>y-x);
+  $("hy").innerHTML=years.map(y=>`<option${y===HY?" selected":""}>${y}</option>`).join("");
+  const vals=Array.from({length:12},(_,i)=>cm(`${HY}-${pad(i+1)}`)),mx=Math.max(4,...vals),W=600,H=210,bw=30,gap=(W-40)/12;
+  let g="";for(let i=0;i<=4;i++){const y=H-24-(H-44)*i/4;g+=`<line x1="34" x2="${W}" y1="${y}" y2="${y}" style="stroke:var(--ln)"/><text x="28" y="${y+4}" text-anchor="end" style="fill:var(--mu);font-size:11px">${Math.round(mx*i/4)}</text>`}
+  vals.forEach((v,i)=>{const h=(H-44)*v/mx,x=40+gap*i+(gap-bw)/2;g+=`<rect x="${x}" y="${H-24-h}" width="${bw}" height="${h}" rx="4" style="fill:var(--acc)"/>${v?`<text x="${x+bw/2}" y="${H-28-h}" text-anchor="middle" style="fill:var(--ink);font-size:11px">${v}</text>`:""}<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" style="fill:var(--mu);font-size:11px">${MS[i]}</text>`});
+  $("hchart").innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="จำนวน Overhaul รายเดือน ปี ${HY}">${g}</svg><div class="cnt">รวมปี ${HY}: ${vals.reduce((x,y)=>x+y,0)} ตัว</div>`;
+  $("hstatus").innerHTML=Object.entries(ST).map(([k,v])=>{const c=cs(k);return `<div><span>${v}</span> <b style="float:right">${c}</b><i><u style="width:${M.length?c/M.length*100:0}%"></u></i></div>`}).join("");
+  const by={};M.forEach(r=>{const k=ymOf(r);if(k)by[k]=(by[k]||0)+1});
+  let cum=0;const rows=Object.keys(by).sort().map(k=>({k,n:by[k],c:cum+=by[k]})).reverse();
+  $("hmonths").innerHTML=rows.map(r=>`<tr><td>${MN[+r.k.slice(5)-1]} ${r.k.slice(0,4)}</td><td class="n">${r.n}</td><td class="n">${r.c}</td></tr>`).join("")||'<tr><td colspan="3" class="empty">ยังไม่มีข้อมูล</td></tr>';
+}
+$("hy").onchange=()=>{HY=+$("hy").value;renderHome()};
+
+/* ---- Sticker ---- */
+function sticker(r){
+  const el=$("sticker");el.style.setProperty("--w",S.w+"mm");el.style.setProperty("--h",S.h+"mm");
+  $("pageStyle").textContent=`@page{size:${S.w}mm ${S.h}mm;margin:0}`;
+  const c=(l,v)=>`<div><small>${l}</small> <b>${esc(v||"-")}</b></div>`;
+  el.innerHTML=`<div class="st-mt">${esc(r.mt)}</div><div class="st-g">${c("Hp",r.hp)}${c("kW",r.kw)}${c("Pole",r.pole)}${c("RPM",r.rpm)}${c("Frame",r.frame)}${c("วันที่",fmtDate(r.date))}</div>${r.status==="scrap"?'<div class="st-x">ซ่อมไม่ได้</div>':""}`;
+}
+function printSticker(r){
+  if(r.status==="scrap"&&!confirm(r.mt+" ถูกบันทึกว่าซ่อมไม่ได้ ยังต้องการพิมพ์ Sticker หรือไม่?"))return;
+  sticker(r);window.print();
+}
+$("sw").value=S.w;$("sh").value=S.h;
+function saveS(){S.w=Math.min(200,Math.max(20,+$("sw").value||70));S.h=Math.min(200,Math.max(15,+$("sh").value||40));try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
+$("sw").onchange=$("sh").onchange=saveS;
+$("testPrint").onclick=()=>{saveS();sticker({mt:"MT-0000",hp:"10",kw:"7.5",pole:"4",rpm:"1450",frame:"132M",date:today(),status:"stock"});window.print()};
+
+/* ---- ฟอร์มมอเตอร์ ---- */
+const say=t=>{$("msg").textContent=t},psay=t=>{$("pmsg").textContent=t};
+const opts=(a,first)=>(first?`<option value="">${first}</option>`:"")+a.map(b=>`<option>${esc(b)}</option>`).join("");
+function fillSelects(){
+  $("brand").innerHTML=opts([...BRANDS,OTHER],"-- เลือก --");$("store").innerHTML=opts(STORES,"-- เลือก --");$("mount").innerHTML=opts(MOUNTS,"-- เลือก --");
+  $("status").innerHTML=Object.entries(ST).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+  $("fStatus").innerHTML='<option value="">ทุกสถานะ</option>'+Object.entries(ST).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+}
+function fillLists(){
+  $("mtList").innerHTML=[...M].sort((a,b)=>num(a.mt)-num(b.mt)).map(r=>`<option value="${r.mt}">${esc([r.hp&&r.hp+" Hp",r.frame,r.brand].filter(Boolean).join(" "))}</option>`).join("");
+  const keep=["fHp","fBrand","fStore"].map(i=>$(i).value);
+  const hps=[...new Set(M.map(d=>hpKey(d.hp)).filter(Boolean))].sort((a,b)=>a-b);
+  $("fHp").innerHTML='<option value="">ทุก Hp</option>'+hps.map(h=>`<option value="${h}">${h} Hp</option>`).join("");
+  $("fBrand").innerHTML=opts([...new Set([...BRANDS,...M.map(d=>d.brand).filter(Boolean)])],"ทุกยี่ห้อ");
+  $("fStore").innerHTML=opts([...new Set([...STORES,...M.map(d=>d.store).filter(Boolean)])],"ทุกที่เก็บ");
+  ["fHp","fBrand","fStore"].forEach((i,k)=>$(i).value=keep[k]);
+  $("ppick").innerHTML='<option value="">+ เลือกผู้ปฏิบัติงานจากรายชื่อสมาชิก</option>'+PEOPLE.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} (${esc(p.id)})</option>`).join("");
+}
+function renderPh(){
+  $("phBox").innerHTML=ph.keep.map((id,i)=>`<div data-k="${id}">${PC[id]?`<img src="${PC[id]}" alt="">`:"กำลังโหลด"}<button type="button" data-rk="${i}" aria-label="ลบรูป">×</button></div>`).join("")+
+    ph.add.map((d,i)=>`<div><img src="${d}" alt=""><button type="button" data-ra="${i}" aria-label="ลบรูป">×</button></div>`).join("");
+  ph.keep.filter(id=>!PC[id]).forEach(id=>{PC[id]="…";call("api_photo",id).then(d=>{PC[id]=d;renderPh()}).catch(()=>{PC[id]=""})});
+}
+$("phBox").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.rk!=null)ph.keep.splice(+b.dataset.rk,1);else ph.add.splice(+b.dataset.ra,1);renderPh()};
+function shrink(file,max=900,q=.7){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
+  im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};
+  im.onerror=()=>rej(new Error("อ่านไฟล์รูปไม่ได้"));im.src=u})}
+$("phIn").onchange=async e=>{
+  const fs=[...e.target.files];e.target.value="";
+  for(const f of fs){if(ph.keep.length+ph.add.length>=4){say("แนบรูปได้สูงสุด 4 รูป");break}
+    try{ph.add.push(await shrink(f))}catch(x){say(x.message)}}
+  renderPh();
+};
+function resetForm(){
+  mEdit=null;mVer=null;ph.keep=[];ph.add=[];renderPh();
+  ["hp","kw","pole","rpm","frame","remark","brandOther","usedAt","mtq"].forEach(i=>$(i).value="");
+  $("date").value=today();$("brand").value="";$("mount").value="";$("store").value="";$("status").value="stock";
+  $("brandOther").style.display="none";$("usedRow").style.display="none";
+  $("mfTitle").textContent="เพิ่มมอเตอร์ใหม่";$("mtNo").textContent="MT-????";$("mtNote").textContent="ระบบออกเลขให้อัตโนมัติเมื่อบันทึก";
+  $("cancel").style.display="none";$("mfBox").classList.remove("editing");
+}
+$("brand").onchange=()=>{$("brandOther").style.display=$("brand").value===OTHER?"block":"none"};
+$("status").onchange=()=>{$("usedRow").style.display=$("status").value==="used"?"block":"none"};
+function mVals(){
+  let brand=$("brand").value;if(brand===OTHER)brand=$("brandOther").value.trim();const status=$("status").value;
+  return{date:$("date").value,hp:$("hp").value,kw:$("kw").value,pole:$("pole").value,rpm:$("rpm").value,frame:$("frame").value.trim(),mount:$("mount").value,brand,store:$("store").value,status,usedAt:status==="used"?$("usedAt").value.trim():"",remark:$("remark").value.trim(),photos:ph.keep.join(",")};
+}
+async function saveM(pr){
+  if(busy)return;const v=mVals();if(!v.date){say("กรุณาเลือกวันที่ Overhaul");return}
+  const was=!!mEdit;setBusy(true);say("กำลังบันทึก...");
+  try{
+    const out=await doSave("motor",{...v,id:mEdit||""},was?mVer:null,ph.add,say);if(!out)return;
+    if(out.reload){editM(out.reload.id);say("โหลดข้อมูลล่าสุดแล้ว");return}
+    const r=out.rec;upsert("motor",r);fillLists();last=r;
+    const note=out.noChange?`${r.mt} ไม่มีการเปลี่ยนแปลง`:was?`แก้ไข ${r.mt} แล้ว (เก็บประวัติ ${out.changes} รายการ)`:`บันทึกแล้ว ${r.mt}`;
+    resetForm();say(note);$("reprint").style.display="inline-block";$("reprint").textContent="พิมพ์ Sticker "+r.mt+" ซ้ำ";
+    if(pr)printSticker(r);
+    if(was)go("mdata");else $("date").focus();
+  }catch(e){say("บันทึกไม่สำเร็จ: "+(e.message||e)+" (ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่)")}
+  finally{setBusy(false)}
+}
+$("save").onclick=()=>saveM(false);$("saveP").onclick=()=>saveM(true);
+$("reprint").onclick=()=>last&&printSticker(last);
+$("cancel").onclick=()=>{resetForm();say("");go("mdata")};$("clear").onclick=()=>{resetForm();say("")};
+function editM(id){
+  const r=M.find(d=>d.id===id);if(!r)return;
+  mEdit=id;mVer=r.version;
+  ["date","hp","kw","pole","rpm","frame","mount","remark","store","status","usedAt"].forEach(k=>$(k).value=r[k]||"");
+  $("usedRow").style.display=r.status==="used"?"block":"none";
+  if(BRANDS.includes(r.brand)||!r.brand){$("brand").value=r.brand||"";$("brandOther").style.display="none"}
+  else{$("brand").value=OTHER;$("brandOther").style.display="block";$("brandOther").value=r.brand}
+  ph.keep=String(r.photos||"").split(",").filter(Boolean);ph.add=[];renderPh();
+  $("mfTitle").textContent="แก้ไขมอเตอร์ที่เคยลงข้อมูล";$("mtNo").textContent=r.mt;$("mtNote").textContent="ใช้เลขเดิม การแก้ไขจะถูกเก็บในประวัติ";
+  $("cancel").style.display="inline-block";$("mfBox").classList.add("editing");say("");go("mform");
+}
+function lookup(){
+  const n=parseInt($("mtq").value.trim().toUpperCase().replace(/^MT-?/,"")),r=M.find(x=>num(x.mt)===n);
+  if(!r){say("ไม่พบเลข MT นี้ในระบบ");return}editM(r.id);$("mtq").value="";
+}
+$("mtGo").onclick=lookup;$("mtq").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();lookup()}};
+
+/* ---- ข้อมูลมอเตอร์ ---- */
+function match(r,skipHp){
+  const q=$("q").value.trim().toLowerCase(),h=$("fHp").value,b=$("fBrand").value,s=$("fStore").value,t=$("fStatus").value;
+  return(skipHp||!h||hpKey(r.hp)===h)&&(!b||r.brand===b)&&(!s||r.store===s)&&(!t||r.status===t)&&
+    (!q||[r.mt,r.date,r.hp,r.kw,r.pole,r.rpm,r.frame,r.mount,r.brand,r.store,r.remark,r.usedAt,r.user,ST[r.status]].join(" ").toLowerCase().includes(q));
+}
+function renderMotors(){
+  const base=M.filter(r=>match(r,true)),m={};base.forEach(r=>{const k=hpKey(r.hp)||"-";m[k]=(m[k]||0)+1});
+  const keys=Object.keys(m).sort((a,b)=>a==="-"?1:b==="-"?-1:a-b),cur=$("fHp").value;
+  $("hpNote").textContent=`(รวม ${base.length} ตัว · กดที่ Hp เพื่อกรอง)`;
+  $("hpChips").innerHTML=keys.length?keys.map(k=>`<button class="chip${cur===k?" on":""}" data-hp="${k==="-"?"":k}" ${k==="-"?"disabled":""}><b>${m[k]}</b><span>ตัว</span><small>${k==="-"?"ไม่ระบุ Hp":k+" Hp"}</small></button>`).join(""):'<span class="cnt">ยังไม่มีข้อมูล</span>';
+  const list=M.filter(r=>match(r)).sort((a,b)=>num(b.mt)-num(a.mt));
+  $("rows").innerHTML=list.length?list.map(r=>{const np=String(r.photos||"").split(",").filter(Boolean).length;return `<tr class="${r.status==="scrap"?"dead":""}">
+   <td class="keep" data-l="เลข MT"><b>${r.mt}</b></td><td data-l="วันที่ Overhaul">${fmtDate(r.date)}</td><td class="n" data-l="Hp">${esc(r.hp)}</td><td class="n" data-l="kW">${esc(r.kw)}</td><td class="n" data-l="Pole">${esc(r.pole)}</td><td class="n" data-l="RPM">${esc(r.rpm)}</td>
+   <td data-l="Frame">${esc(r.frame)}</td><td data-l="Mounting">${esc(r.mount)}</td><td data-l="Brand">${esc(r.brand)}</td><td data-l="ที่เก็บ">${esc(r.store)}</td>
+   <td class="keep" data-l="สถานะ"><span class="st ${r.status}">${ST[r.status]||""}</span>${r.usedAt?`<div class="cnt">${esc(r.usedAt)}</div>`:""}</td>
+   <td class="rm" data-l="Remark">${esc(r.remark)}</td><td class="keep" data-l="User">${esc(r.user)}</td>
+   <td class="act"><button class="btn gh sm" data-e="${r.id}">แก้ไข</button> <button class="btn gh sm" data-p="${r.id}">พิมพ์</button>${np?` <button class="btn gh sm" data-i="${r.id}">รูป (${np})</button>`:""} <button class="btn gh sm" data-h="${r.id}">ประวัติ</button> <button class="btn dg sm" data-d="${r.id}">ลบ</button></td></tr>`}).join("")
+   :`<tr><td colspan="14" class="empty">${M.length?"ไม่พบรายการที่ตรงกับตัวกรอง":"ยังไม่มีข้อมูล ไปที่เมนู กรอกข้อมูล เพื่อเพิ่มรายการ"}</td></tr>`;
+  $("count").textContent=`แสดง ${list.length} จาก ${M.length} รายการ`;
+}
+async function showPhotos(id){
+  const r=M.find(d=>d.id===id);if(!r)return;
+  $("dlgT").textContent="รูปภาพ "+r.mt;$("dlgB").innerHTML='<div class="gal" id="gal">กำลังโหลด...</div>';$("dlg").showModal();
+  const ids=String(r.photos||"").split(",").filter(Boolean);let h="";
+  for(const p of ids){try{if(!PC[p]||PC[p]==="…")PC[p]=await call("api_photo",p);h+=`<img src="${PC[p]}" alt="รูป ${r.mt}">`}catch(e){h+=`<div class="cnt">โหลดรูปไม่สำเร็จ</div>`}}
+  $("gal").innerHTML=h||"ไม่มีรูป";
+}
+$("rows").onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+  if(d.e)editM(d.e);else if(d.p)printSticker(M.find(x=>x.id===d.p));else if(d.i)showPhotos(d.i);else if(d.h)showHist("motor",d.h);else if(d.d)delRec("motor",d.d)};
+$("hpChips").onclick=e=>{const c=e.target.closest(".chip");if(!c||c.disabled)return;const h=c.dataset.hp;$("fHp").value=$("fHp").value===h?"":h;renderMotors()};
+["q","fHp","fBrand","fStore","fStatus"].forEach(i=>$(i).oninput=renderMotors);
+$("reset").onclick=()=>{["q","fHp","fBrand","fStore","fStatus"].forEach(i=>$(i).value="");renderMotors()};
+$("refreshBtn").onclick=()=>refresh().catch(e=>alert("โหลดข้อมูลไม่สำเร็จ: "+(e.message||e)));
+
+/* ---- ส่งออก / นำเข้า ---- */
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function csv(head,rows,name){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;download(name,"\ufeff"+[head,...rows].map(r=>r.map(q).join(",")).join("\r\n"),"text/csv;charset=utf-8")}
+$("exCsv").onclick=()=>csv(["เลข MT","วันที่ Overhaul","Hp","kW","Pole","RPM","FRAME SIZE","Mounting Type","BRAND","สถานที่จัดเก็บ","สถานะ","ใช้งานที่","Remark","จำนวนรูป","User"],
+  M.filter(r=>match(r)).sort((a,b)=>num(a.mt)-num(b.mt)).map(r=>[r.mt,fmtDate(r.date),r.hp,r.kw,r.pole,r.rpm,r.frame,r.mount,r.brand,r.store,ST[r.status],r.usedAt,r.remark,String(r.photos||"").split(",").filter(Boolean).length,r.user]),`overhaul_motor_${today()}.csv`);
+$("exJson").onclick=()=>download(`overhaul_backup_${today()}.json`,JSON.stringify(M,null,1),"application/json");
+$("imJson").onclick=()=>$("file").click();
+$("file").onchange=e=>{
+  const f=e.target.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=async()=>{try{
+    const arr=JSON.parse(rd.result);if(!Array.isArray(arr))throw new Error("รูปแบบไฟล์ไม่ถูกต้อง");
+    if(!confirm(`นำเข้าข้อมูล ${arr.length} รายการจากไฟล์ ${f.name} เข้าสู่ระบบกลาง?\nรายการที่มีอยู่แล้ว (id ซ้ำ) จะถูกข้าม`))return;
+    const res=await call("api_import",arr);await refresh();
+    alert(`นำเข้าสำเร็จ ${res.added} รายการ ข้าม ${res.skipped} รายการ`+(res.renumbered?`\nเลข MT ซ้ำกับของเดิม ออกเลขใหม่ให้ ${res.renumbered} รายการ`:""));
+  }catch(x){alert("นำเข้าไม่สำเร็จ: "+(x.message||x))}e.target.value=""};
+  rd.readAsText(f);
+};
+
+/* ---- แผนงานประจำวัน ---- */
+function resetP(){
+  pEdit=null;pVer=null;["pwo","pdesc","ppeople","prem"].forEach(i=>$(i).value="");$("pdate").value=today();$("ppick").value="";
+  $("pfTitle").textContent="เพิ่มแผนงานประจำวัน";$("pcancel").style.display="none";$("pfBox").classList.remove("editing");
+}
+$("ppick").onchange=()=>{const v=$("ppick").value;if(!v)return;const cur=$("ppeople").value.split(",").map(x=>x.trim()).filter(Boolean);if(!cur.includes(v))cur.push(v);$("ppeople").value=cur.join(", ");$("ppick").value=""};
+async function saveP(){
+  if(busy)return;const v={date:$("pdate").value,wo:$("pwo").value.trim(),desc:$("pdesc").value.trim(),people:$("ppeople").value.trim(),remark:$("prem").value.trim()};
+  if(!v.date){psay("กรุณาเลือกวันที่");return}if(!v.wo&&!v.desc){psay("กรุณากรอก Work Order หรือ Description work");return}
+  const was=!!pEdit;setBusy(true);psay("กำลังบันทึก...");
+  try{
+    const out=await doSave("plan",{...v,id:pEdit||""},was?pVer:null,[],psay);if(!out)return;
+    if(out.reload){editP(out.reload.id);psay("โหลดข้อมูลล่าสุดแล้ว");return}
+    const r=out.rec;upsert("plan",r);PM=r.date.slice(0,7);
+    const note=out.noChange?"ไม่มีการเปลี่ยนแปลง":was?`แก้ไขแล้ว (เก็บประวัติ ${out.changes} รายการ)`:"บันทึกแผนงานแล้ว";
+    resetP();psay(note);if(was)go("pdata");else $("pwo").focus();
+  }catch(e){psay("บันทึกไม่สำเร็จ: "+(e.message||e))}finally{setBusy(false)}
+}
+function editP(id){
+  const r=P.find(d=>d.id===id);if(!r)return;pEdit=id;pVer=r.version;
+  $("pdate").value=r.date;$("pwo").value=r.wo;$("pdesc").value=r.desc;$("ppeople").value=r.people;$("prem").value=r.remark;
+  $("pfTitle").textContent="แก้ไขแผนงาน";$("pcancel").style.display="inline-block";$("pfBox").classList.add("editing");psay("");go("pform");
+}
+$("psave").onclick=saveP;$("pclear").onclick=()=>{resetP();psay("")};$("pcancel").onclick=()=>{resetP();psay("");go("pdata")};
+const byDate=(a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt;
+function renderPlans(){
+  const q=$("pq").value.trim().toLowerCase(),t=today(),[y,m]=PM.split("-").map(Number);
+  const row=r=>`<tr class="${r.date===t?"td":""}"><td class="dt" data-l="วันที่">${dayLbl(r.date)}</td><td data-l="Work Order"><b>${esc(r.wo)}</b></td><td class="rm" data-l="Description work">${esc(r.desc)}</td><td class="rm" data-l="ผู้ปฏิบัติงาน">${esc(r.people)}</td><td class="rm" data-l="Remark">${esc(r.remark)}</td><td data-l="User">${esc(r.user)}</td><td class="act"><button class="btn gh sm" data-e="${r.id}">แก้ไข</button> <button class="btn gh sm" data-h="${r.id}">ประวัติ</button> <button class="btn dg sm" data-d="${r.id}">ลบ</button></td></tr>`;
+  let html="",n=0;
+  if(q){const l=P.filter(r=>[r.date,r.wo,r.desc,r.people,r.remark,r.user].join(" ").toLowerCase().includes(q)).sort(byDate);n=l.length;html=l.map(row).join("")||'<tr><td colspan="7" class="empty">ไม่พบรายการ</td></tr>';$("pmL").textContent="ผลการค้นหา"}
+  else{
+    $("pmL").textContent=`${MN[m-1]} ${y}`;
+    for(let d=1;d<=new Date(y,m,0).getDate();d++){
+      const ds=`${PM}-${pad(d)}`,l=P.filter(r=>r.date===ds).sort(byDate),wd=new Date(y,m-1,d).getDay();n+=l.length;
+      html+=l.length?l.map(row).join(""):`<tr class="nd ${ds===t?"td":""} ${wd===0||wd===6?"we":""}"><td class="dt" data-l="วันที่">${dayLbl(ds)}</td><td colspan="6">ไม่มีแผนงาน</td></tr>`;
+    }}
+  $("prows").innerHTML=html;$("pcount").textContent=`รวม ${n} งาน`;
+}
+$("prows").onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;if(d.e)editP(d.e);else if(d.h)showHist("plan",d.h);else if(d.d)delRec("plan",d.d)};
+$("pPrev").onclick=()=>{$("pq").value="";PM=addM(PM,-1);renderPlans()};$("pNext").onclick=()=>{$("pq").value="";PM=addM(PM,1);renderPlans()};
+$("pToday").onclick=()=>{$("pq").value="";PM=today().slice(0,7);renderPlans()};$("pq").oninput=renderPlans;
+$("pCsv").onclick=()=>{const q=$("pq").value.trim()?null:PM;csv(["วันที่","Work Order","Description work","ผู้ปฏิบัติงาน","Remark","User"],P.filter(r=>!q||r.date.slice(0,7)===q).sort(byDate).map(r=>[fmtDate(r.date),r.wo,r.desc,r.people,r.remark,r.user]),`plan_${q||"search"}.csv`)};
+
+/* ---- เข้าสู่ระบบ / สมัครสมาชิก ---- */
+function applyAuth(){document.body.classList.toggle("out",!TOKEN);if(TOKEN)route();else $("lid").focus()}
+function logout(m){
+  TOKEN="";ME=null;try{sessionStorage.removeItem("oh_t");sessionStorage.removeItem("oh_me")}catch(x){}
+  clearInterval(poll);M=[];P=[];resetForm();resetP();say("");$("lid").value="";$("lpw").value="";PAGE="home";applyAuth();$("lerr").textContent=m||"";
+}
+async function startSession(r){
+  TOKEN=r.token;try{sessionStorage.setItem("oh_t",TOKEN)}catch(x){}setMe(r.me);
+  ["lpw","rpw","rpw2"].forEach(i=>$(i).value="");$("lerr").textContent="";PAGE="home";resetForm();resetP();applyAuth();
+  try{await refresh()}catch(e){say("โหลดข้อมูลไม่สำเร็จ: "+(e.message||e))}
+  clearInterval(poll);poll=setInterval(checkRev,SYNC_MS);
+}
+function tab(reg){$("fSetup").style.display="none";$("fLogin").style.display=reg?"none":"block";$("fReg").style.display=reg?"block":"none";$("tLogin").classList.toggle("gh",reg);$("tReg").classList.toggle("gh",!reg);$("lerr").textContent=""}
+$("tLogin").onclick=()=>tab(false);$("tReg").onclick=()=>tab(true);
+async function doLogin(){
+  const id=$("lid").value.trim(),pw=$("lpw").value;
+  if(!id||!pw){$("lerr").textContent="กรุณากรอกรหัสพนักงานและรหัสผ่าน";return}
+  $("lgo").disabled=true;$("lerr").textContent="กำลังตรวจสอบ...";
+  try{const r=await api("api_login",id,pw);if(!r.ok){$("lerr").textContent=r.msg;return}startSession(r)}
+  catch(e){$("lerr").textContent="เชื่อมต่อไม่ได้: "+(e.message||e)}finally{$("lgo").disabled=false}
+}
+async function doReg(){
+  const n=$("rname").value.trim(),id=$("rid").value.trim(),p1=$("rpw").value,p2=$("rpw2").value;
+  if(!n||!id){$("lerr").textContent="กรุณากรอกชื่อ-สกุลและรหัสพนักงาน";return}
+  if(p1.length<6){$("lerr").textContent="รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร";return}
+  if(p1!==p2){$("lerr").textContent="รหัสผ่านทั้งสองช่องไม่ตรงกัน";return}
+  $("rgo").disabled=true;$("lerr").textContent="กำลังสมัครสมาชิก...";
+  try{const r=await api("api_register",n,id,p1);if(!r.ok){$("lerr").textContent=r.msg;return}startSession(r)}
+  catch(e){$("lerr").textContent="เชื่อมต่อไม่ได้: "+(e.message||e)}finally{$("rgo").disabled=false}
+}
+$("lgo").onclick=doLogin;$("rgo").onclick=doReg;
+[["lid","lpw"],["rname","rid","rpw","rpw2"]].forEach(g=>g.forEach(i=>$(i).onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();(g[0]==="lid"?doLogin:doReg)()}}));
+$("logout").onclick=()=>logout();
+
+/* ---- ตั้งค่าการเชื่อมต่อ / ติดตั้งแอป (PWA) ---- */
+const err=t=>{$("lerr").textContent=t};
+function showSetup(){
+  $("fLogin").style.display=$("fReg").style.display="none";$("fSetup").style.display="block";
+  $("stGist").value=CFG?CFG.gist:"";$("stLink").style.display=CFG?"block":"none";
+  err(CFG?"":"ยังไม่ได้เชื่อมต่อฐานข้อมูล: ขอลิงก์ติดตั้งจากผู้ดูแลระบบ หรือผู้ดูแลกรอกข้อมูลด้านล่าง");
+}
+$("setupBtn").onclick=showSetup;
+async function doSetup(){
+  const t=$("stTok").value.trim()||(CFG&&CFG.token)||"",g=$("stGist").value.trim(),a=cleanId($("stAdmin").value),old=CFG;
+  if(!t){err("กรุณากรอก GitHub Token");return}
+  $("stGo").disabled=true;err("กำลังเชื่อมต่อ...");
+  try{
+    CFG={token:t,gist:g};let adminAdded=false;
+    if(!g){
+      if(!a){CFG=old;err("ถ้าสร้างฐานข้อมูลใหม่ กรุณากรอกรหัสพนักงานของผู้ดูแลระบบด้วย");return}
+      CFG.gist=(await gh("/gists","POST",{description:"Elec Maintenance HTP database",public:false,files:initFiles(a)})).id;
+    }else{
+      const st=await readState();
+      // เมื่อเชื่อม Gist เดิม ช่องรหัสผู้ดูแลจะใช้เพิ่มสิทธิ์ให้ allowed.txt ด้วย
+      if(a&&!st.allowed.includes(a)){
+        const cur=String(st.raw["allowed.txt"]||"").trimEnd();
+        await gh(`/gists/${CFG.gist}`,"PATCH",{files:{"allowed.txt":{content:(cur?cur+"\n":"")+a+"\n"}}});
+        adminAdded=true;
+      }
+    }
+    localStorage.setItem("oh_cfg",JSON.stringify(CFG));$("stGist").value=CFG.gist;$("stLink").style.display="block";
+    err(g?(adminAdded?"เชื่อมต่อสำเร็จ และเพิ่มรหัส "+a+" ในรายชื่อผู้มีสิทธิ์แล้ว":"เชื่อมต่อสำเร็จ"):"สร้างฐานข้อมูลใหม่สำเร็จ Gist ID: "+CFG.gist+" (ผู้ดูแลกด สมัครสมาชิก ด้วยรหัส "+a+" ได้เลย)");
+  }catch(e){CFG=old;err("เชื่อมต่อไม่สำเร็จ: "+(e.message||e))}finally{$("stGo").disabled=false}
+}
+$("stGo").onclick=doSetup;
+$("stLink").onclick=async()=>{
+  const l=location.origin+location.pathname+"#setup="+encodeURIComponent(btoa(JSON.stringify({g:CFG.gist,t:CFG.token})));
+  try{await navigator.clipboard.writeText(l);err("คัดลอกลิงก์ติดตั้งแล้ว (ลิงก์นี้มี Token ส่งให้เฉพาะพนักงานเท่านั้น)")}catch(e){prompt("คัดลอกลิงก์นี้ส่งให้พนักงาน:",l)}
+};
+let dip=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dip=e});
+$("inst").onclick=async()=>{
+  if(dip){dip.prompt();try{await dip.userChoice}catch(e){}dip=null;return}
+  alert("วิธีติดตั้งแอป\n• Android (Chrome): เมนู ⋮ > ติดตั้งแอป หรือ เพิ่มลงหน้าจอหลัก\n• iPhone/iPad (Safari): ปุ่มแชร์ > เพิ่มลงหน้าจอโฮม\n• คอมพิวเตอร์ (Chrome/Edge): ไอคอนติดตั้งที่ช่องที่อยู่เว็บ");
+};
+try{if(matchMedia("(display-mode: standalone)").matches)$("inst").style.display="none"}catch(e){}
+try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+
+fillSelects();fillLists();resetForm();resetP();setMe(ME);applyAuth();
+if(!CFG)showSetup();
+if(TOKEN){refresh().then(()=>{poll=setInterval(checkRev,SYNC_MS)}).catch(()=>{})}
