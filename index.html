@@ -129,6 +129,15 @@ body.out #auth{display:flex}body.out #side,body.out .main{display:none}
     <label for="lid">รหัสพนักงาน (User)</label><input id="lid" autocomplete="username">
     <label for="lpw">รหัสผ่าน</label><input id="lpw" type="password" autocomplete="current-password">
     <button class="btn wide" id="lgo" type="button">เข้าสู่ระบบ</button>
+    <button class="btn gh sm" id="cpBtn" type="button" style="margin-top:8px">เปลี่ยนรหัสผ่าน</button>
+  </div>
+  <div id="fChange" style="display:none">
+    <label for="cid">รหัสพนักงาน (User)</label><input id="cid" autocomplete="username">
+    <label for="cold">รหัสผ่านเดิม</label><input id="cold" type="password" autocomplete="current-password">
+    <label for="cnew">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</label><input id="cnew" type="password" autocomplete="new-password">
+    <label for="cnew2">ยืนยันรหัสผ่านใหม่</label><input id="cnew2" type="password" autocomplete="new-password">
+    <button class="btn wide" id="cgo" type="button">เปลี่ยนรหัสผ่าน</button>
+    <button class="btn gh sm" id="cback" type="button" style="margin-top:8px">กลับไปหน้าเข้าสู่ระบบ</button>
   </div>
   <div id="fReg" style="display:none">
     <label for="rname">ชื่อ-สกุล</label><input id="rname" autocomplete="name">
