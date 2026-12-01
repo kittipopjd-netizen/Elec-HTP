@@ -126,6 +126,23 @@ async function api_register(name,id,pw){
     return{files,res:{ok:true,token:id,me:{id,name}}};
   });
 }
+async function api_change_password(id,oldPw,newPw){
+  id=cleanId(id);oldPw=String(oldPw||"");newPw=String(newPw||"");
+  if(newPw.length<6)return{ok:false,msg:"รหัสผ่านใหม่ต้องยาวอย่างน้อย 6 ตัวอักษร"};
+  if(locked(id))return{ok:false,msg:"ใส่รหัสผิดหลายครั้ง กรุณารอ 10 นาทีแล้วลองใหม่"};
+  const st=await readState(),u=st.users[id];
+  if(!st.allowed.includes(id)||!u||await pbk(oldPw,u.salt)!==u.hash){noteFail(id);return{ok:false,msg:"รหัสพนักงานหรือรหัสผ่านเดิมไม่ถูกต้อง"}}
+  if(oldPw===newPw)return{ok:false,msg:"รหัสผ่านใหม่ต้องต่างจากรหัสผ่านเดิม"};
+  clearFail(id);
+  const salt=uuid(),hash=await pbk(newPw,salt),oldHash=u.hash;
+  return mutate(s=>{
+    const cur=s.users[id];
+    if(!s.allowed.includes(id)||!cur)return{res:{ok:false,msg:"ไม่พบผู้ใช้นี้ในระบบ"}};
+    if(cur.hash!==oldHash)return{res:{ok:false,msg:"รหัสผ่านเพิ่งถูกเปลี่ยนโดยผู้อื่น กรุณาลองใหม่"}};
+    s.users[id]={...cur,salt,hash,pwAt:Date.now()};
+    return{files:{"users.json":s.users},res:{ok:true}};
+  });
+}
 async function api_rev(uid){return headVer()}
 async function api_list(uid){
   const st=await readState();need(st,uid);
@@ -215,7 +232,7 @@ async function api_import(uid,arr){
     return{files:{"motors.json":st.motors,"hist_motor.json":st.hm,"meta.json":st.meta},res:{added:inc.length,skipped:arr.length-inc.length,renumbered:renum}};
   });
 }
-const API={api_login,api_register,api_list,api_rev,api_save,api_delete,api_history,api_photo,api_import};
+const API={api_login,api_register,api_change_password,api_list,api_rev,api_save,api_delete,api_history,api_photo,api_import};
 async function api(fn,...a){
   try{return await API[fn](...a)}
   catch(e){if(e&&e.message==="UNAUTHORIZED")logout("สิทธิ์การเข้าใช้งานถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่");throw e}
@@ -520,7 +537,7 @@ async function startSession(r){
   try{await refresh()}catch(e){say("โหลดข้อมูลไม่สำเร็จ: "+(e.message||e))}
   clearInterval(poll);poll=setInterval(checkRev,SYNC_MS);
 }
-function tab(reg){$("fSetup").style.display="none";$("fLogin").style.display=reg?"none":"block";$("fReg").style.display=reg?"block":"none";$("tLogin").classList.toggle("gh",reg);$("tReg").classList.toggle("gh",!reg);$("lerr").textContent=""}
+function tab(reg){$("fSetup").style.display=$("fChange").style.display="none";$("fLogin").style.display=reg?"none":"block";$("fReg").style.display=reg?"block":"none";$("tLogin").classList.toggle("gh",reg);$("tReg").classList.toggle("gh",!reg);$("lerr").textContent=""}
 $("tLogin").onclick=()=>tab(false);$("tReg").onclick=()=>tab(true);
 async function doLogin(){
   const id=$("lid").value.trim(),pw=$("lpw").value;
@@ -538,14 +555,32 @@ async function doReg(){
   try{const r=await api("api_register",n,id,p1);if(!r.ok){$("lerr").textContent=r.msg;return}startSession(r)}
   catch(e){$("lerr").textContent="เชื่อมต่อไม่ได้: "+(e.message||e)}finally{$("rgo").disabled=false}
 }
-$("lgo").onclick=doLogin;$("rgo").onclick=doReg;
-[["lid","lpw"],["rname","rid","rpw","rpw2"]].forEach(g=>g.forEach(i=>$(i).onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();(g[0]==="lid"?doLogin:doReg)()}}));
+function showChange(){
+  $("fSetup").style.display=$("fLogin").style.display=$("fReg").style.display="none";$("fChange").style.display="block";
+  $("tLogin").classList.add("gh");$("tReg").classList.add("gh");$("lerr").textContent="";
+  $("cid").value=$("lid").value.trim();["cold","cnew","cnew2"].forEach(i=>$(i).value="");($("cid").value?$("cold"):$("cid")).focus();
+}
+async function doChange(){
+  const id=$("cid").value.trim(),o=$("cold").value,n1=$("cnew").value,n2=$("cnew2").value;
+  if(!id||!o){$("lerr").textContent="กรุณากรอกรหัสพนักงานและรหัสผ่านเดิม";return}
+  if(n1.length<6){$("lerr").textContent="รหัสผ่านใหม่ต้องยาวอย่างน้อย 6 ตัวอักษร";return}
+  if(n1!==n2){$("lerr").textContent="รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน";return}
+  $("cgo").disabled=true;$("lerr").textContent="กำลังเปลี่ยนรหัสผ่าน...";
+  try{
+    const r=await api("api_change_password",id,o,n1);
+    if(!r.ok){$("lerr").textContent=r.msg;return}
+    ["cold","cnew","cnew2"].forEach(i=>$(i).value="");$("lid").value=id;$("lpw").value="";
+    tab(false);$("lerr").textContent="เปลี่ยนรหัสผ่านสำเร็จแล้ว กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่";$("lpw").focus();
+  }catch(e){$("lerr").textContent="เชื่อมต่อไม่ได้: "+(e.message||e)}finally{$("cgo").disabled=false}
+}
+$("lgo").onclick=doLogin;$("rgo").onclick=doReg;$("cpBtn").onclick=showChange;$("cgo").onclick=doChange;$("cback").onclick=()=>tab(false);
+[["lid","lpw"],["rname","rid","rpw","rpw2"],["cid","cold","cnew","cnew2"]].forEach(g=>g.forEach(i=>$(i).onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();(g[0]==="lid"?doLogin:g[0]==="cid"?doChange:doReg)()}}));
 $("logout").onclick=()=>logout();
 
 /* ---- ตั้งค่าการเชื่อมต่อ / ติดตั้งแอป (PWA) ---- */
 const err=t=>{$("lerr").textContent=t};
 function showSetup(){
-  $("fLogin").style.display=$("fReg").style.display="none";$("fSetup").style.display="block";
+  $("fLogin").style.display=$("fReg").style.display=$("fChange").style.display="none";$("fSetup").style.display="block";
   $("stGist").value=CFG?CFG.gist:"";$("stLink").style.display=CFG?"block":"none";
   err(CFG?"":"ยังไม่ได้เชื่อมต่อฐานข้อมูล: ขอลิงก์ติดตั้งจากผู้ดูแลระบบ หรือผู้ดูแลกรอกข้อมูลด้านล่าง");
 }
