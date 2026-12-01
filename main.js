@@ -1,3 +1,9 @@
+/* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
+if(!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")){
+  document.body.style.cssText="display:block;background:#0e1116;color:#e8ebf0;padding:28px;font:16px/1.7 sans-serif";
+  document.body.innerHTML='<h2>ไฟล์ของระบบไม่ตรงกัน</h2><p>ไฟล์ <b>index.html</b> บนเว็บยังเป็นเวอร์ชันเก่า (หรืออัปโหลดไม่ครบ) แต่ <b>main.js</b> เป็นเวอร์ชันใหม่</p><p>วิธีแก้: อัปโหลด <b>index.html</b>, <b>main.js</b> และ <b>sw.js</b> ที่ได้ล่าสุดขึ้น repo ให้ครบทั้ง 3 ไฟล์ (ใช้ Add file → Upload files) รอ 1-2 นาที แล้วกด Ctrl+Shift+R</p><p style="color:#8b93a1">ข้อมูลที่บันทึกไว้ไม่ได้หายไปไหน เก็บอยู่ใน Gist ตามเดิม</p>';
+  throw new Error("index.html / main.js version mismatch");
+}
 const BRANDS=["TECO","SIEMENS","HARDEN","SMB","Guange","KRAMER","CALPEDA","Bardigital"];
 const STORES=["Store เถื่อน","Store HTP","หลัง Store"];
 const MOUNTS=["B3","B5","B14","B34","B35"];
