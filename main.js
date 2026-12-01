@@ -4,6 +4,8 @@ if(!document.getElementById("cmotor")||!document.getElementById("fChange")||!doc
   document.body.innerHTML='<h2>ไฟล์ของระบบไม่ตรงกัน</h2><p>ไฟล์ <b>index.html</b> บนเว็บยังเป็นเวอร์ชันเก่า (หรืออัปโหลดไม่ครบ) แต่ <b>main.js</b> เป็นเวอร์ชันใหม่</p><p>วิธีแก้: อัปโหลด <b>index.html</b>, <b>main.js</b> และ <b>sw.js</b> ที่ได้ล่าสุดขึ้น repo ให้ครบทั้ง 3 ไฟล์ (ใช้ Add file → Upload files) รอ 1-2 นาที แล้วกด Ctrl+Shift+R</p><p style="color:#8b93a1">ข้อมูลที่บันทึกไว้ไม่ได้หายไปไหน เก็บอยู่ใน Gist ตามเดิม</p>';
   throw new Error("index.html / main.js version mismatch");
 }
+/* ลบตัวอักษรแปลกปลอมที่อาจหลุดอยู่นอกแท็กใน index.html (เช่น พิมพ์ตัวอักษรเกินตอนแก้ไฟล์) */
+document.querySelectorAll("body,#side,.main,#auth").forEach(el=>[...el.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim())n.remove()}));
 const BRANDS=["TECO","SIEMENS","HARDEN","SMB","Guange","KRAMER","CALPEDA","Bardigital"];
 const STORES=["Store เถื่อน","Store HTP","หลัง Store"];
 const MOUNTS=["B3","B5","B14","B34","B35"];
