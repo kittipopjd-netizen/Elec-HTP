@@ -1,8 +1,8 @@
-const APP_VER="11";
+const APP_VER="12";
 /* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
 (function(){
   const m=document.querySelector('meta[name="app-version"]'),iv=m?m.content:"เก่า";
-  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")){
+  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")){
     document.body.style.cssText="display:block;background:#0e1116;color:#e8ebf0;padding:28px;font:16px/1.7 sans-serif";
     document.body.innerHTML='<h2>ไฟล์ของระบบไม่ตรงกัน</h2><p>index.html = เวอร์ชัน <b>'+iv+'</b> แต่ main.js = เวอร์ชัน <b>'+APP_VER+'</b></p><p>วิธีแก้: อัปโหลด <b>index.html</b>, <b>main.js</b> และ <b>sw.js</b> ที่ได้ล่าสุดขึ้น repo ให้ครบทั้ง 3 ไฟล์ (Add file → Upload files) รอ 1-2 นาที แล้วกด Ctrl+Shift+R</p><p style="color:#8b93a1">ข้อมูลที่บันทึกไว้ไม่ได้หายไปไหน เก็บอยู่ใน Gist ตามเดิม</p>';
     throw new Error("index.html / main.js version mismatch");
@@ -36,7 +36,7 @@ const hpKey=v=>v===""||v==null?"":String(parseFloat(v));
 const pad=n=>String(n).padStart(2,"0");
 function today(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
 function fmtDate(s){if(!s)return"";const[a,b,c]=s.split("-");return `${c}/${b}/${a}`}
-function fmtTs(t){return new Date(t).toLocaleString("th-TH",{dateStyle:"short",timeStyle:"short"})}
+function fmtTs(t){const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
 function addM(ym,n){const[y,m]=ym.split("-").map(Number),d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`}
 function dayLbl(ds){const[y,m,d]=ds.split("-").map(Number);return WD[new Date(y,m-1,d).getDay()]+" "+fmtDate(ds)}
 
@@ -253,7 +253,21 @@ async function api_import(uid,arr){
     return{files:{"motors.json":st.motors,"hist_motor.json":st.hm,"meta.json":st.meta},res:{added:inc.length,skipped:arr.length-inc.length,renumbered:renum}};
   });
 }
-const API={api_login,api_register,api_change_password,api_list,api_rev,api_save,api_delete,api_history,api_photo,api_import};
+async function api_save_many(uid,kind,items){
+  const T=TBL[kind];if(kind!=="cb"||!T)throw new Error("ชนิดข้อมูลไม่ถูกต้อง");
+  if(!Array.isArray(items)||!items.length)throw new Error("ไม่มีรายการให้บันทึก");
+  if(items.length>60)throw new Error("บันทึกได้ครั้งละไม่เกิน 60 รายการ");
+  const refs=[];
+  try{
+    for(const it of items)refs.push(await putPhotos((it.photos||[]).filter(d=>/^data:image\/(jpeg|png|webp);base64,/.test(d)).slice(0,4)));
+    return await mutate(st=>{
+      need(st,uid);const recs=[];let files=null;
+      items.forEach((it,i)=>{const o=saveOp(st,T,kind,uid,{...it.rec,id:"",photos:""},null,refs[i]);files=o.files;recs.push(o.res.rec)});
+      return{files,res:{ok:true,recs}};
+    });
+  }catch(e){for(const r of refs){try{await dropPhotos(r)}catch(x){}}throw e}
+}
+const API={api_save_many,api_login,api_register,api_change_password,api_list,api_rev,api_save,api_delete,api_history,api_photo,api_import};
 async function api(fn,...a){
   try{return await API[fn](...a)}
   catch(e){if(e&&e.message==="UNAUTHORIZED")logout("สิทธิ์การเข้าใช้งานถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่");throw e}
@@ -276,7 +290,7 @@ async function checkRev(){
   try{const v=await call("api_rev");if(v!==REV)await refresh();else stamp()}catch(e){stamp("เชื่อมต่อไม่ได้")}
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkRev()});
-function setBusy(b){busy=b;$("save").disabled=$("saveP").disabled=$("psave").disabled=$("csave").disabled=b}
+function setBusy(b){busy=b;$("save").disabled=$("saveP").disabled=$("psave").disabled=$("csave").disabled=$("cadd").disabled=b}
 async function doSave(kind,rec,ver,add,say2){
   let res=await call("api_save",kind,rec,ver,add||[]);
   if(res.gone){say2("รายการนี้ถูกลบโดยผู้อื่นแล้ว");await refresh();return null}
@@ -592,30 +606,79 @@ function fillInsp(keep){
   if(cur&&!names.includes(cur))h+=`<option value="${esc(cur)}">${esc(cur)}</option>`;
   el.innerHTML=h;el.value=cur||(!cEdit&&ME&&names.includes(ME.name)?ME.name:"");
 }
-function resetC(){
-  cEdit=null;cVer=null;cph.reset();$("cpct").value="";$("crem").value="";$("cdate").value=today();$("cmotor").value="";fillInsp("");
-  $("cfTitle").textContent="บันทึก Inspection Carbon Brush";$("ccancel").style.display="none";$("cfBox").classList.remove("editing");
+function resetC(keepDate){
+  cEdit=null;cVer=null;cph.reset();$("cpct").value="";$("crem").value="";if(!keepDate)$("cdate").value=today();$("cmotor").value="";fillInsp(keepDate?$("cinsp").value:"");
+  $("cfTitle").textContent="บันทึก Inspection Carbon Brush";$("ccancel").style.display="none";$("cfBox").classList.remove("editing");cqUi();
+}
+/* คิวรายการที่รอบันทึก (กรอกหลายตัวในครั้งเดียว) */
+let CQ=[];
+const cbVals=()=>({date:$("cdate").value,motor:$("cmotor").value,pct:$("cpct").value.trim(),inspector:$("cinsp").value,remark:$("crem").value.trim()});
+function cbErr(v){
+  if(!v.date)return"กรุณาเลือกวันที่";if(!v.motor)return"กรุณาเลือก DC Motor";if(!v.inspector)return"กรุณาเลือกผู้ตรวจเช็ค";
+  const n=Number(v.pct);if(v.pct===""||!isFinite(n)||n<0||n>100)return"ความยาวที่เหลือต้องเป็นตัวเลข 0-100 %";return"";
+}
+const cbFormUsed=()=>!!($("cpct").value.trim()||$("crem").value.trim()||cph.add.length||($("cmotor").value&&!CQ.length));
+function cqUi(){
+  const ed=!!cEdit,n=CQ.length;
+  $("cadd").style.display=ed?"none":"inline-block";$("cqBox").style.display=!ed&&n?"block":"none";
+  $("csave").textContent=ed?"บันทึกการแก้ไข":n?`บันทึกทั้งหมด (${n+(cbFormUsed()?1:0)} รายการ)`:"บันทึก";
+  $("cqN").textContent=n;
+  $("cqRows").innerHTML=CQ.map((q,i)=>`<tr><td data-l="วันที่">${fmtDate(q.date)}</td><td class="keep" data-l="DC Motor"><b>${esc(q.motor)}</b></td><td class="n" data-l="ความยาวที่เหลือ">${esc(q.pct)} %</td><td data-l="ผู้ตรวจเช็ค">${esc(q.inspector)}</td><td data-l="Remark">${esc(q.remark)||"-"}</td><td data-l="รูป">${q.add.length?q.add.length+" รูป":"-"}</td><td class="act"><button class="btn gh sm" type="button" data-qe="${i}">แก้ไข</button> <button class="btn gh sm" type="button" data-qd="${i}">ลบ</button></td></tr>`).join("");
+}
+function addC(){
+  if(busy||cEdit)return;const v=cbVals(),e=cbErr(v);if(e){csay(e);return}
+  if(CQ.some(q=>q.date===v.date&&q.motor===v.motor)){csay(`มี ${v.motor} วันที่ ${fmtDate(v.date)} อยู่ในรายการรอบันทึกแล้ว`);return}
+  CQ.push({...v,add:cph.add.slice()});
+  const i=CB_MOTORS.indexOf(v.motor),used=m=>CQ.some(q=>q.date===v.date&&q.motor===m);
+  let nx="";for(let k=1;k<=CB_MOTORS.length;k++){const m=CB_MOTORS[(i+k)%CB_MOTORS.length];if(!used(m)){nx=m;break}}
+  cph.reset();$("cpct").value="";$("crem").value="";$("cmotor").value=nx;cqUi();
+  csay(`เพิ่ม ${v.motor} แล้ว (รอบันทึก ${CQ.length} รายการ)`);$("cpct").focus();
 }
 async function saveC(){
-  if(busy)return;const v={date:$("cdate").value,motor:$("cmotor").value,pct:$("cpct").value.trim(),inspector:$("cinsp").value,remark:$("crem").value.trim(),photos:cph.keep.join(",")};
-  if(!v.date){csay("กรุณาเลือกวันที่");return}if(!v.motor){csay("กรุณาเลือก DC Motor");return}if(!v.inspector){csay("กรุณาเลือกผู้ตรวจเช็ค");return}
-  const n=Number(v.pct);if(v.pct===""||!isFinite(n)||n<0||n>100){csay("ความยาวที่เหลือต้องเป็นตัวเลข 0-100 %");return}
-  const was=!!cEdit;setBusy(true);csay("กำลังบันทึก...");
+  if(busy)return;
+  if(cEdit){return saveEditC()}
+  const items=CQ.map(q=>({rec:{date:q.date,motor:q.motor,pct:q.pct,inspector:q.inspector,remark:q.remark},photos:q.add}));
+  if(cbFormUsed()){const v=cbVals(),e=cbErr(v);if(e){csay(e);return}
+    if(CQ.some(q=>q.date===v.date&&q.motor===v.motor)){csay(`มี ${v.motor} วันที่ ${fmtDate(v.date)} อยู่ในรายการรอบันทึกแล้ว`);return}
+    items.push({rec:v,photos:cph.add.slice()})}
+  if(!items.length){csay("กรุณากรอกข้อมูลก่อนบันทึก");return}
+  const dup=items.filter(it=>CB.some(r=>r.date===it.rec.date&&r.motor===it.rec.motor));
+  if(dup.length&&!confirm(`มีข้อมูลที่เคยบันทึกไว้แล้ว ${dup.length} รายการ (มอเตอร์และวันที่เดียวกัน) เช่น ${dup[0].rec.motor} วันที่ ${fmtDate(dup[0].rec.date)}\n\nต้องการบันทึกเพิ่มซ้ำหรือไม่?`)){csay("ยังไม่ได้บันทึก");return}
+  setBusy(true);csay(`กำลังบันทึก ${items.length} รายการ...`);
   try{
-    const out=await doSave("cb",{...v,id:cEdit||""},was?cVer:null,cph.add,csay);if(!out)return;
+    const out=await call("api_save_many","cb",items);
+    out.recs.forEach(r=>upsert("cb",r));CQ=[];
+    resetC(true);csay(items.length>1?`บันทึกแล้ว ${items.length} รายการ`:`บันทึกแล้ว: ${out.recs[0].motor} เหลือ ${out.recs[0].pct}%`);$("cmotor").focus();
+  }catch(e){csay("บันทึกไม่สำเร็จ: "+(e.message||e)+(items.length>1?" (รายการยังอยู่ กดบันทึกใหม่ได้)":""))}finally{setBusy(false)}
+}
+async function saveEditC(){
+  const v={...cbVals(),photos:cph.keep.join(",")},e=cbErr(v);if(e){csay(e);return}
+  setBusy(true);csay("กำลังบันทึก...");
+  try{
+    const out=await doSave("cb",{...v,id:cEdit},cVer,cph.add,csay);if(!out)return;
     if(out.reload){editC(out.reload.id);csay("โหลดข้อมูลล่าสุดแล้ว");return}
     const r=out.rec;upsert("cb",r);
-    const note=out.noChange?"ไม่มีการเปลี่ยนแปลง":was?`แก้ไขแล้ว (เก็บประวัติ ${out.changes} รายการ)`:`บันทึกแล้ว: ${r.motor} เหลือ ${r.pct}%`;
-    resetC();csay(note);if(was)go("cdata");else $("cmotor").focus();
+    const note=out.noChange?"ไม่มีการเปลี่ยนแปลง":`แก้ไขแล้ว (เก็บประวัติ ${out.changes} รายการ)`;
+    resetC();csay(note);go("cdata");
   }catch(e){csay("บันทึกไม่สำเร็จ: "+(e.message||e))}finally{setBusy(false)}
 }
 function editC(id){
   const r=CB.find(d=>d.id===id);if(!r)return;cEdit=id;cVer=r.version;
   $("cdate").value=r.date;$("cmotor").value=r.motor;$("cpct").value=r.pct;fillInsp(r.inspector||"");$("crem").value=r.remark||"";
   cph.keep=String(r.photos||"").split(",").filter(Boolean);cph.add=[];cph.render();
-  $("cfTitle").textContent="แก้ไขข้อมูล Inspection";$("ccancel").style.display="inline-block";$("cfBox").classList.add("editing");csay("");go("cform");
+  $("cfTitle").textContent="แก้ไขข้อมูล Inspection";$("ccancel").style.display="inline-block";$("cfBox").classList.add("editing");cqUi();csay("");go("cform");
 }
-$("csave").onclick=saveC;$("cclear").onclick=()=>{resetC();csay("")};$("ccancel").onclick=()=>{resetC();csay("");go("cdata")};
+$("csave").onclick=saveC;$("cadd").onclick=addC;
+$("cclear").onclick=()=>{if(!cEdit&&CQ.length&&!confirm("ล้างฟอร์มและรายการที่รอบันทึกทั้งหมดหรือไม่?"))return;CQ=[];resetC();csay("")};
+$("ccancel").onclick=()=>{resetC();csay("");go("cdata")};
+$("cpct").onkeydown=e=>{if(e.key==="Enter"&&!cEdit){e.preventDefault();addC()}};
+["cmotor","cpct","crem"].forEach(k=>{$(k).addEventListener("input",()=>{if(!cEdit)cqUi()})});
+$("cqRows").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.qd!=null){CQ.splice(+b.dataset.qd,1);cqUi();return}
+  if(b.dataset.qe!=null){if(cbFormUsed()&&!confirm("ข้อมูลที่กรอกค้างอยู่ในฟอร์มจะถูกแทนที่ ต้องการแก้ไขรายการนี้หรือไม่?"))return;
+    const q=CQ.splice(+b.dataset.qe,1)[0];$("cdate").value=q.date;$("cmotor").value=q.motor;$("cpct").value=q.pct;fillInsp(q.inspector);$("crem").value=q.remark;cph.keep=[];cph.add=q.add.slice();cph.render();cqUi();csay("")}};
+$("cqClear").onclick=()=>{if(CQ.length&&confirm("ลบรายการที่รอบันทึกทั้งหมดหรือไม่?")){CQ=[];cqUi();csay("")}};
+window.addEventListener("beforeunload",e=>{if(CQ.length){e.preventDefault();e.returnValue=""}});
 const cbCol=m=>{const i=CB_MOTORS.indexOf(m);return `hsl(${Math.round((i<0?0:i)*360/CB_MOTORS.length)} 70% 55%)`};
 const cbSort=(a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt;
 const shortD=ds=>{const[y,m,d]=ds.split("-");return `${d}/${m}/${y.slice(2)}`};
@@ -748,6 +811,30 @@ $("inst").onclick=async()=>{
 try{if(matchMedia("(display-mode: standalone)").matches)$("inst").style.display="none"}catch(e){}
 try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 
+/* ช่องวันที่แบบ วัน/เดือน/ปี (ไม่ขึ้นกับภาษาของเบราว์เซอร์) — ค่าที่ใช้งานยังเป็น yyyy-mm-dd เหมือนเดิม */
+function dateField(inp){
+  const d0=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value"),id=inp.id;
+  const iso2=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||"");return m?`${m[3]}/${m[2]}/${m[1]}`:""};
+  const wrap=document.createElement("div"),txt=document.createElement("input"),btn=document.createElement("span");
+  wrap.className="dtw";txt.type="text";txt.id=id+"T";txt.inputMode="numeric";txt.autocomplete="off";txt.maxLength=10;txt.placeholder="วว/ดด/ปปปป";
+  btn.className="dtb";btn.title="เลือกจากปฏิทิน";btn.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+  inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(txt);wrap.appendChild(btn);btn.appendChild(inp);
+  inp.className="dtn";inp.tabIndex=-1;inp.setAttribute("aria-label","เลือกวันที่จากปฏิทิน");
+  const lab=document.querySelector(`label[for="${id}"]`);if(lab)lab.htmlFor=txt.id;
+  Object.defineProperty(inp,"value",{get(){return d0.get.call(inp)},set(v){d0.set.call(inp,v);txt.value=iso2(d0.get.call(inp));txt.classList.remove("bad")}});
+  inp.addEventListener("click",()=>{try{inp.showPicker&&inp.showPicker()}catch(e){}});
+  inp.addEventListener("change",()=>{txt.value=iso2(d0.get.call(inp));txt.classList.remove("bad")});
+  txt.addEventListener("input",()=>{
+    const g=txt.value.replace(/\D/g,"").slice(0,8);
+    txt.value=g.slice(0,2)+(g.length>2?"/"+g.slice(2,4):"")+(g.length>4?"/"+g.slice(4):"");
+    let ok="";
+    if(g.length===8){let dd=+g.slice(0,2),mm=+g.slice(2,4),yy=+g.slice(4);if(yy>2400)yy-=543;
+      const t=new Date(yy,mm-1,dd);if(yy>=1900&&yy<=2200&&t.getFullYear()===yy&&t.getMonth()===mm-1&&t.getDate()===dd)ok=`${yy}-${pad(mm)}-${pad(dd)}`}
+    d0.set.call(inp,ok);txt.classList.toggle("bad",g.length===8&&!ok);
+  });
+  txt.addEventListener("blur",()=>{if(txt.value&&!d0.get.call(inp)){txt.classList.add("bad")}else txt.classList.remove("bad")});
+}
+["date","pdate","cdate"].forEach(k=>{const el=$(k);if(el)dateField(el)});
 fillSelects();fillCb();fillLists();resetForm();resetP();resetC();setMe(ME);applyAuth();
 if(!CFG)showSetup();
 if(TOKEN){refresh().then(()=>{poll=setInterval(checkRev,SYNC_MS)}).catch(()=>{})}
