@@ -1,4 +1,4 @@
-const APP_VER="13";
+const APP_VER="14";
 /* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
 (function(){
   const m=document.querySelector('meta[name="app-version"]'),iv=m?m.content:"เก่า";
@@ -360,16 +360,16 @@ function barChart(el,vals,aria,unit){
 function cbBars(el,sel){
   const last=m=>CB.filter(r=>r.motor===m).sort((x,y)=>cbSort(y,x))[0];
   const rows=CB_MOTORS.map(m=>{const r=last(m);return{m,r,p:r?Math.max(0,Math.min(100,+r.pct)):null}});
-  const have=rows.filter(x=>x.r).sort((a,b)=>a.p-b.p||a.m.localeCompare(b.m)),none=rows.filter(x=>!x.r);
+  const have=rows.filter(x=>x.r),none=rows.filter(x=>!x.r);
   const cnt={low:0,watch:0,ok:0};have.forEach(x=>cnt[cbLevel(x.p)]++);
   const lastAll=CB.slice().sort((x,y)=>cbSort(y,x))[0],W=CB_LEVELS.watch,Lw=CB_LEVELS.low;
-  const lg=`<div class="lg2"><span class="lv-low"><i></i>ต่ำ (&lt;${Lw}%) <b>${cnt.low}</b></span><span class="lv-watch"><i></i>ควรเฝ้าดู (${Lw}–${W-1}%) <b>${cnt.watch}</b></span><span class="lv-ok"><i></i>ปกติ (≥${W}%) <b>${cnt.ok}</b></span>${none.length?`<span class="lv-none"><i></i>ยังไม่ตรวจ <b>${none.length}</b></span>`:""}<em>เรียงจากน้อยไปมาก</em></div>`;
+  const lg=`<div class="lg2"><span class="lv-low"><i></i>ต่ำ (&lt;${Lw}%) <b>${cnt.low}</b></span><span class="lv-watch"><i></i>ควรเฝ้าดู (${Lw}–${W-1}%) <b>${cnt.watch}</b></span><span class="lv-ok"><i></i>ปกติ (≥${W}%) <b>${cnt.ok}</b></span>${none.length?`<span class="lv-none"><i></i>ยังไม่ตรวจ <b>${none.length}</b></span>`:""}<em>เรียงตามลำดับเครื่อง</em></div>`;
   const head=`<div class="ax"><span></span><div class="axm"><u style="left:${Lw}%">${Lw}%</u><u style="left:${W}%">${W}%</u></div><span></span></div>`;
   const row=x=>{const lv=cbLevel(x.p);
     return `<div class="r lv-${lv}${sel===x.m?" on":""}" data-m="${esc(x.m)}" role="button" tabindex="0" title="${esc(x.m)} · ${x.p}% · ${fmtDate(x.r.date)}${x.r.inspector?" · "+esc(x.r.inspector):""}"><span class="nm">${esc(x.m)}</span><div class="tr"><i style="width:${Math.max(x.p,1)}%"></i></div><span class="vl"><b>${esc(x.r.pct)}%</b><small>${shortD(x.r.date)}</small></span></div>`};
   const rowN=x=>`<div class="r lv-none${sel===x.m?" on":""}" data-m="${esc(x.m)}" role="button" tabindex="0"><span class="nm">${esc(x.m)}</span><div class="tr"><em>ยังไม่มีข้อมูล</em></div><span class="vl"><b>-</b></span></div>`;
   const foot=`<div class="ax"><span></span><div class="axm b">${[0,25,50,75,100].map(v=>`<u style="left:${v}%">${v}%</u>`).join("")}</div><span></span></div>`;
-  el.innerHTML=`<div class="cbb" style="--l1:${Lw}%;--l2:${W}%">${lg}${head}${have.map(row).join("")}${none.map(rowN).join("")}${foot}<div class="cbn">ทั้งหมด ${CB_MOTORS.length} DC Motor · ตรวจแล้ว ${have.length}${lastAll?" · บันทึกล่าสุด "+fmtDate(lastAll.date):""} · กดที่แถวเพื่อดูกราฟและประวัติของตัวนั้น</div></div>`;
+  el.innerHTML=`<div class="cbb" style="--l1:${Lw}%;--l2:${W}%">${lg}${head}${rows.map(x=>x.r?row(x):rowN(x)).join("")}${foot}<div class="cbn">ทั้งหมด ${CB_MOTORS.length} DC Motor · ตรวจแล้ว ${have.length}${lastAll?" · บันทึกล่าสุด "+fmtDate(lastAll.date):""} · กดที่แถวเพื่อดูกราฟและประวัติของตัวนั้น</div></div>`;
   el.onclick=e=>{const r=e.target.closest(".r[data-m]");if(r)cbPick(r.dataset.m)};
   el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const r=e.target.closest(".r[data-m]");if(r){e.preventDefault();cbPick(r.dataset.m)}}};
 }
