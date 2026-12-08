@@ -1,4 +1,4 @@
-const APP_VER="12";
+const APP_VER="13";
 /* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
 (function(){
   const m=document.querySelector('meta[name="app-version"]'),iv=m?m.content:"เก่า";
@@ -356,6 +356,24 @@ function barChart(el,vals,aria,unit){
     g+=`<rect x="${x}" y="${H-B-h}" width="${bw}" height="${h}" rx="5" fill="url(#${id})"><title>${MN[i]} · ${v} ${unit}</title></rect>${v?`<text x="${x+bw/2}" y="${H-B-h-7}" text-anchor="middle" style="fill:var(--ink);font-size:12px;font-weight:600">${v}</text>`:""}<text x="${x+bw/2}" y="${H-9}" text-anchor="middle" style="fill:var(--mu);font-size:${W<420?10:12}px">${MS[i]}</text>`});
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${aria}">${g}</svg>`;
 }
+/* กราฟแท่งแนวนอน: ค่า Carbon brush ล่าสุดของแต่ละตัว เรียงจากน้อยไปมาก (ใช้ทั้งหน้า Home และหน้าประวัติ) */
+function cbBars(el,sel){
+  const last=m=>CB.filter(r=>r.motor===m).sort((x,y)=>cbSort(y,x))[0];
+  const rows=CB_MOTORS.map(m=>{const r=last(m);return{m,r,p:r?Math.max(0,Math.min(100,+r.pct)):null}});
+  const have=rows.filter(x=>x.r).sort((a,b)=>a.p-b.p||a.m.localeCompare(b.m)),none=rows.filter(x=>!x.r);
+  const cnt={low:0,watch:0,ok:0};have.forEach(x=>cnt[cbLevel(x.p)]++);
+  const lastAll=CB.slice().sort((x,y)=>cbSort(y,x))[0],W=CB_LEVELS.watch,Lw=CB_LEVELS.low;
+  const lg=`<div class="lg2"><span class="lv-low"><i></i>ต่ำ (&lt;${Lw}%) <b>${cnt.low}</b></span><span class="lv-watch"><i></i>ควรเฝ้าดู (${Lw}–${W-1}%) <b>${cnt.watch}</b></span><span class="lv-ok"><i></i>ปกติ (≥${W}%) <b>${cnt.ok}</b></span>${none.length?`<span class="lv-none"><i></i>ยังไม่ตรวจ <b>${none.length}</b></span>`:""}<em>เรียงจากน้อยไปมาก</em></div>`;
+  const head=`<div class="ax"><span></span><div class="axm"><u style="left:${Lw}%">${Lw}%</u><u style="left:${W}%">${W}%</u></div><span></span></div>`;
+  const row=x=>{const lv=cbLevel(x.p);
+    return `<div class="r lv-${lv}${sel===x.m?" on":""}" data-m="${esc(x.m)}" role="button" tabindex="0" title="${esc(x.m)} · ${x.p}% · ${fmtDate(x.r.date)}${x.r.inspector?" · "+esc(x.r.inspector):""}"><span class="nm">${esc(x.m)}</span><div class="tr"><i style="width:${Math.max(x.p,1)}%"></i></div><span class="vl"><b>${esc(x.r.pct)}%</b><small>${shortD(x.r.date)}</small></span></div>`};
+  const rowN=x=>`<div class="r lv-none${sel===x.m?" on":""}" data-m="${esc(x.m)}" role="button" tabindex="0"><span class="nm">${esc(x.m)}</span><div class="tr"><em>ยังไม่มีข้อมูล</em></div><span class="vl"><b>-</b></span></div>`;
+  const foot=`<div class="ax"><span></span><div class="axm b">${[0,25,50,75,100].map(v=>`<u style="left:${v}%">${v}%</u>`).join("")}</div><span></span></div>`;
+  el.innerHTML=`<div class="cbb" style="--l1:${Lw}%;--l2:${W}%">${lg}${head}${have.map(row).join("")}${none.map(rowN).join("")}${foot}<div class="cbn">ทั้งหมด ${CB_MOTORS.length} DC Motor · ตรวจแล้ว ${have.length}${lastAll?" · บันทึกล่าสุด "+fmtDate(lastAll.date):""} · กดที่แถวเพื่อดูกราฟและประวัติของตัวนั้น</div></div>`;
+  el.onclick=e=>{const r=e.target.closest(".r[data-m]");if(r)cbPick(r.dataset.m)};
+  el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const r=e.target.closest(".r[data-m]");if(r){e.preventDefault();cbPick(r.dataset.m)}}};
+}
+function cbPick(m){$("cfm").value=m;if(PAGE==="cdata"){renderCB();window.scrollTo({top:0,behavior:"smooth"})}else go("cdata")}
 function renderHome(){
   const t=today(),ym=t.slice(0,7),pm=addM(ym,-1),ymOf=r=>(r.date||"").slice(0,7),sum=a=>a.reduce((x,y)=>x+y,0);
   const cm=m=>M.filter(r=>ymOf(r)===m).length,a=cm(ym),b=cm(pm),cs=s=>M.filter(r=>r.status===s).length,pc=m=>P.filter(r=>ymOf(r)===m).length;
@@ -380,10 +398,7 @@ function renderHome(){
     .map(([l,v,s])=>`<div><span>${l}</span><b>${v}${s?`<small>${s}</small>`:""}</b></div>`).join("");
   $("hstatus").innerHTML=Object.entries(ST).map(([k,v])=>{const c=cs(k);return `<div><span>${v}</span> <b style="float:right">${c}</b><i><u style="width:${M.length?c/M.length*100:0}%"></u></i></div>`}).join("");
   $("cbHomeSub").textContent=`ตรวจแล้ว ${cbDone}/${CB_MOTORS.length} ตัว`;
-  $("cbLegend").innerHTML=`<span><i style="background:linear-gradient(90deg,#004df3,#00e5fa)"></i>ปกติ ≥ ${CB_LEVELS.watch}%</span><span><i style="background:var(--wr)"></i>ควรเฝ้าดู ${CB_LEVELS.low}–${CB_LEVELS.watch-1}%</span><span><i style="background:var(--bad)"></i>ต่ำ &lt; ${CB_LEVELS.low}%</span>`;
-  $("cbHome").innerHTML=CB_MOTORS.map(m=>{const r=lastCb(m);if(!r)return `<div class="cbt none"><h4>${esc(m)}</h4><div class="v mu">-</div><small>ยังไม่มีข้อมูล</small></div>`;
-    const p=Math.max(0,Math.min(100,+r.pct)),lv=cbLevel(p);
-    return `<div class="cbt lv-${lv}"><h4>${esc(m)}</h4><div class="v">${esc(r.pct)}<span>%</span></div><div class="bar"><i style="width:${p}%"></i></div><div class="meta"><span class="tag">${LV_TXT[lv]}</span><small>${fmtDate(r.date)}${r.inspector?" · "+esc(r.inspector):""}</small></div></div>`}).join("");
+  cbBars($("cbHome"));
   const by={};M.forEach(r=>{const k=ymOf(r);if(k)by[k]=(by[k]||0)+1});
   let cum=0;const rows=Object.keys(by).sort().map(k=>({k,n:by[k],c:cum+=by[k]})).reverse();
   $("hmonths").innerHTML=rows.map(r=>`<tr><td>${MN[+r.k.slice(5)-1]} ${r.k.slice(0,4)}</td><td class="n" data-l="Overhaul (ตัว)">${r.n}</td><td class="n" data-l="สะสม (ตัว)">${r.c}</td></tr>`).join("")||'<tr><td colspan="3" class="empty">ยังไม่มีข้อมูล</td></tr>';
@@ -701,9 +716,12 @@ function cbChart(f){
 }
 function renderCB(){
   const f=$("cfm").value,list=CB.filter(r=>!f||r.motor===f).sort((a,b)=>cbSort(b,a));
-  $("cchart").innerHTML=cbChart(f);$("cchTitle").textContent=f?`ความยาว Carbon brush ที่เหลือ · ${f}`:"ความยาว Carbon brush ที่เหลือ · ทุก DC Motor";
-  $("clatest").innerHTML=CB_MOTORS.map(m=>{const r=CB.filter(x=>x.motor===m).sort((a,b)=>cbSort(b,a))[0];
-    return `<div><span>${esc(m)}</span> <b style="float:right">${r?r.pct+"%":"-"}</b><i><u style="width:${r?Math.max(0,Math.min(100,+r.pct)):0}%"></u></i>${r?`<small class="mu">${fmtDate(r.date)}</small>`:""}</div>`}).join("");
+  const all=!f;
+  if(all){cbBars($("cchart"),"");$("cchSum").innerHTML=""}
+  else{$("cchart").onclick=null;$("cchart").onkeydown=null;$("cchart").innerHTML=cbChart(f);
+    const pts=CB.filter(r=>r.motor===f).sort(cbSort),l=pts[pts.length-1],v=pts.map(r=>+r.pct).filter(isFinite);
+    $("cchSum").innerHTML=l?`<span>ล่าสุด <b>${esc(l.pct)}%</b> (${fmtDate(l.date)}${l.inspector?" · "+esc(l.inspector):""})</span><span>ตรวจแล้ว <b>${pts.length}</b> ครั้ง</span><span>ต่ำสุด <b>${Math.min(...v)}%</b></span><span>สูงสุด <b>${Math.max(...v)}%</b></span>`:"ยังไม่มีข้อมูลของตัวนี้"}
+  $("cchTitle").textContent=all?"ความยาว Carbon brush ที่เหลือ · สถานะล่าสุดของทุก DC Motor":`แนวโน้มความยาว Carbon brush · ${f}`;
   $("crows").innerHTML=list.length?list.map(r=>`<tr><td data-l="วันที่">${fmtDate(r.date)}</td><td class="keep" data-l="DC Motor"><b>${esc(r.motor)}</b></td><td class="n" data-l="ความยาวที่เหลือ"><b>${esc(r.pct)}%</b></td><td data-l="ผู้ตรวจเช็ค">${esc(r.inspector||"-")}</td><td class="rm" data-l="Remark">${esc(r.remark)}</td><td data-l="User">${esc(r.user)}</td>
     <td class="act"><button class="btn gh sm" data-e="${r.id}">แก้ไข</button>${npc(r)?` <button class="btn gh sm" data-i="${r.id}">รูป (${npc(r)})</button>`:""} <button class="btn gh sm" data-h="${r.id}">ประวัติ</button> <button class="btn dg sm" data-d="${r.id}">ลบ</button></td></tr>`).join("")
     :`<tr><td colspan="7" class="empty">${CB.length?"ไม่พบรายการ":"ยังไม่มีข้อมูล ไปที่เมนู กรอกข้อมูล เพื่อเพิ่มรายการ"}</td></tr>`;
