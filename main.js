@@ -1,23 +1,28 @@
-const APP_VER="14";
+const APP_VER="17";
 /* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
 (function(){
   const m=document.querySelector('meta[name="app-version"]'),iv=m?m.content:"เก่า";
-  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")){
+  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")||!document.getElementById("cbDlg")){
     document.body.style.cssText="display:block;background:#0e1116;color:#e8ebf0;padding:28px;font:16px/1.7 sans-serif";
     document.body.innerHTML='<h2>ไฟล์ของระบบไม่ตรงกัน</h2><p>index.html = เวอร์ชัน <b>'+iv+'</b> แต่ main.js = เวอร์ชัน <b>'+APP_VER+'</b></p><p>วิธีแก้: อัปโหลด <b>index.html</b>, <b>main.js</b> และ <b>sw.js</b> ที่ได้ล่าสุดขึ้น repo ให้ครบทั้ง 3 ไฟล์ (Add file → Upload files) รอ 1-2 นาที แล้วกด Ctrl+Shift+R</p><p style="color:#8b93a1">ข้อมูลที่บันทึกไว้ไม่ได้หายไปไหน เก็บอยู่ใน Gist ตามเดิม</p>';
     throw new Error("index.html / main.js version mismatch");
   }
   const v=document.getElementById("ver");if(v)v.textContent="เวอร์ชัน "+APP_VER;
   /* ลบตัวอักษรแปลกปลอมที่อาจหลุดอยู่นอกแท็กใน index.html (เช่น พิมพ์ตัวอักษรเกินตอนแก้ไฟล์) */
-  const ok="#auth,#side,.main,#dlg,#sticker,script,style,noscript,link,meta";
+  const ok="#auth,#side,.main,#dlg,#cbDlg,#sticker,script,style,noscript,link,meta";
   document.querySelectorAll("body,html,#side,.main,#auth").forEach(el=>[...el.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim())n.remove()}));
   [...document.body.children].forEach(el=>{if(!el.matches(ok)&&!el.children.length&&el.textContent.trim().length<=2)el.remove()});
 })();
 const BRANDS=["TECO","SIEMENS","HARDEN","SMB","Guange","KRAMER","CALPEDA","Bardigital"];
 const STORES=["Store เถื่อน","Store HTP","หลัง Store"];
 const MOUNTS=["B3","B5","B14","B34","B35"];
+const MOUNT_TXT={B3:"B3 (ขาตั้ง / Foot Mounted)",B5:"B5 (หน้าแปลนใหญ่ / Flange Mounted)",B14:"B14 (หน้าแปลนเล็ก / Face Mounted)",B34:"B34 (ขาตั้ง + หน้าแปลนเล็ก / Foot & Face Mounted)",B35:"B35 (ขาตั้ง + หน้าแปลนใหญ่ / Foot & Flange Mounted)"};
+/* ผลตรวจสภาพมอเตอร์ */
+const INS=[["i_ug","U - G"],["i_vg","V - G"],["i_wg","W - G"],["i_uv","U - V"],["i_uw","U - W"],["i_vw","V - W"],["i_u12","U1 - U2"],["i_v12","V1 - V2"],["i_w12","W1 - W2"]];
+const PLATE_TXT={clear:"ชัดเจน",unclear:"ไม่ชัด"};
+const INSK=INS.map(x=>x[0]),EXTRA=[...INSK,"plate","cond"];
 const ST={stock:"ในสต็อก",used:"นำไปใช้งานแล้ว",scrap:"เสียหาย ซ่อมไม่ได้"};
-const LBL={date:"วันที่",hp:"Hp",kw:"kW",pole:"Pole",rpm:"RPM",frame:"Frame",mount:"Mounting",brand:"Brand",store:"ที่เก็บ",status:"สถานะ",usedAt:"ใช้งานที่",remark:"Remark",photos:"รูปภาพ",wo:"Work Order",desc:"Description work",people:"ผู้ปฏิบัติงาน",motor:"DC Motor",pct:"ความยาวที่เหลือ (%)",inspector:"ผู้ตรวจเช็ค"};
+const LBL={i_ug:"Insulation Phase U-G",i_vg:"Insulation Phase V-G",i_wg:"Insulation Phase W-G",i_uv:"Insulation Phase U-V",i_uw:"Insulation Phase U-W",i_vw:"Insulation Phase V-W",i_u12:"Insulation U1-U2",i_v12:"Insulation V1-V2",i_w12:"Insulation W1-W2",plate:"Name plate",cond:"สภาพภายนอก (%)",date:"วันที่",hp:"Hp",kw:"kW",pole:"Pole",rpm:"RPM",frame:"Frame",mount:"Mounting",brand:"Brand",store:"ที่เก็บ",status:"สถานะ",usedAt:"ใช้งานที่",remark:"Remark",photos:"รูปภาพ",wo:"Work Order",desc:"Description work",people:"ผู้ปฏิบัติงาน",motor:"DC Motor",pct:"ความยาวที่เหลือ (%)",inspector:"ผู้ตรวจเช็ค"};
 // รายชื่อ DC Motor ในเมนู Inspection Carbon Brush (แก้ไข/เพิ่มชื่อได้ที่นี่)
 const CB_MOTORS=["FAN PUMP","WIRE DRIVE","SUCTION CR.","DANDY ROOL","SUCTION PICK-UP","2 RD PRESS","1ST DRYER #1","2ND DRYER #2","3RD DRYER #3","SIZEPRESS BTM","SIZEPRESS TOP","4TH DRYER #4","5TH DRYER #5","CALENDER","POPE RELL","WINDER DRUM#1","WINDER DRUM#2"];
 // ตาราง Size Carbon brush (Number, ITEM, OLD ITEM, Equipment, SIZE, GRADE, Quantity, Store, Shelf)
@@ -112,7 +117,7 @@ async function mutate(op){
   }
   throw new Error("มีการบันทึกพร้อมกันจำนวนมาก กรุณาลองใหม่อีกครั้ง");
 }
-const TBL={motor:{key:"motors",file:"motors.json",hkey:"hm",hfile:"hist_motor.json",ref:"mt",fields:["date","hp","kw","pole","rpm","frame","mount","brand","store","status","usedAt","remark","photos"]},
+const TBL={motor:{key:"motors",file:"motors.json",hkey:"hm",hfile:"hist_motor.json",ref:"mt",fields:["date","hp","kw","pole","rpm","frame","mount","brand","store","status","usedAt","remark","photos","i_ug","i_vg","i_wg","i_uv","i_uw","i_vw","i_u12","i_v12","i_w12","plate","cond"]},
   plan:{key:"plans",file:"plans.json",hkey:"hp",hfile:"hist_plan.json",ref:"id",fields:["date","wo","desc","people","remark","photos"]},
   cb:{key:"cb",file:"cb.json",hkey:"hc",hfile:"hist_cb.json",ref:"id",fields:["date","motor","pct","inspector","remark","photos"]}};
 const need=(st,uid)=>{if(!st.allowed.includes(uid)||!st.users[uid])throw new Error("UNAUTHORIZED")};
@@ -196,6 +201,9 @@ function saveOp(st,T,kind,uid,rec,expVer,refs){
   const list=st[T.key],hist=st[T.hkey],now=Date.now(),clean={};
   T.fields.forEach(k=>clean[k]=String(rec[k]==null?"":rec[k]).trim());
   if(!clean.date)throw new Error("กรุณาระบุวันที่");
+  if(kind==="motor"){INSK.forEach(k=>{clean[k]=clean[k].slice(0,16)});
+    if(clean.plate&&!PLATE_TXT[clean.plate])throw new Error("ค่า Name plate ไม่ถูกต้อง");
+    if(clean.cond!==""){const n=Number(clean.cond);if(!isFinite(n)||n<1||n>100)throw new Error("สภาพภายนอกต้องเป็นตัวเลข 1-100 %");clean.cond=String(n)}}
   if(kind==="plan"&&!clean.wo&&!clean.desc)throw new Error("กรุณากรอก Work Order หรือรายละเอียดงาน");
   if(kind==="cb"){if(!clean.motor)throw new Error("กรุณาเลือก DC Motor");if(!clean.inspector)throw new Error("กรุณาเลือกผู้ตรวจเช็ค");const n=Number(clean.pct);if(clean.pct===""||!isFinite(n)||n<0||n>100)throw new Error("ความยาวที่เหลือต้องเป็นตัวเลข 0-100 %");clean.pct=String(n)}
   const isNew=!rec.id;let cur=null,idx=-1;
@@ -323,7 +331,7 @@ async function showHist(kind,id){
     $("dlgB").innerHTML=h.map(x=>`<div class="hi"><b>${esc(x.act)}</b><small>${fmtTs(x.ts)}${x.u?" โดย "+esc(x.u):""}</small>${x.ch&&x.ch.length?"<ul>"+x.ch.map(c=>`<li>${esc(LBL[c.k]||c.k)}: ${esc(hv(c.k,c.a))} → ${esc(hv(c.k,c.b))}</li>`).join("")+"</ul>":""}</div>`).join("")||"ไม่มีประวัติ";
   }catch(e){$("dlgB").textContent="โหลดประวัติไม่สำเร็จ: "+(e.message||e)}
 }
-function hv(k,v){return k==="status"?(ST[v]||v||"-"):k==="date"?fmtDate(v):k==="pct"?(v===""||v==null?"-":v+" %"):k==="photos"?String(v||"").split(",").filter(Boolean).length+" รูป":(v||"-")}
+function hv(k,v){return k==="plate"?(PLATE_TXT[v]||v||"-"):k==="cond"?(v===""||v==null?"-":v+" %"):k==="status"?(ST[v]||v||"-"):k==="date"?fmtDate(v):k==="pct"?(v===""||v==null?"-":v+" %"):k==="photos"?String(v||"").split(",").filter(Boolean).length+" รูป":(v||"-")}
 $("dlgX").onclick=()=>$("dlg").close();
 
 /* ---- ธีม / เมนู ---- */
@@ -357,22 +365,36 @@ function barChart(el,vals,aria,unit){
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${aria}">${g}</svg>`;
 }
 /* กราฟแท่งแนวนอน: ค่า Carbon brush ล่าสุดของแต่ละตัว เรียงจากน้อยไปมาก (ใช้ทั้งหน้า Home และหน้าประวัติ) */
-function cbBars(el,sel){
+function cbBars(el,sel,onPick){
   const last=m=>CB.filter(r=>r.motor===m).sort((x,y)=>cbSort(y,x))[0];
   const rows=CB_MOTORS.map(m=>{const r=last(m);return{m,r,p:r?Math.max(0,Math.min(100,+r.pct)):null}});
-  const have=rows.filter(x=>x.r),none=rows.filter(x=>!x.r);
+  const have=rows.filter(x=>x.r),none=rows.length-have.length;
   const cnt={low:0,watch:0,ok:0};have.forEach(x=>cnt[cbLevel(x.p)]++);
-  const lastAll=CB.slice().sort((x,y)=>cbSort(y,x))[0],W=CB_LEVELS.watch,Lw=CB_LEVELS.low;
-  const lg=`<div class="lg2"><span class="lv-low"><i></i>ต่ำ (&lt;${Lw}%) <b>${cnt.low}</b></span><span class="lv-watch"><i></i>ควรเฝ้าดู (${Lw}–${W-1}%) <b>${cnt.watch}</b></span><span class="lv-ok"><i></i>ปกติ (≥${W}%) <b>${cnt.ok}</b></span>${none.length?`<span class="lv-none"><i></i>ยังไม่ตรวจ <b>${none.length}</b></span>`:""}<em>เรียงตามลำดับเครื่อง</em></div>`;
-  const head=`<div class="ax"><span></span><div class="axm"><u style="left:${Lw}%">${Lw}%</u><u style="left:${W}%">${W}%</u></div><span></span></div>`;
-  const row=x=>{const lv=cbLevel(x.p);
-    return `<div class="r lv-${lv}${sel===x.m?" on":""}" data-m="${esc(x.m)}" role="button" tabindex="0" title="${esc(x.m)} · ${x.p}% · ${fmtDate(x.r.date)}${x.r.inspector?" · "+esc(x.r.inspector):""}"><span class="nm">${esc(x.m)}</span><div class="tr"><i style="width:${Math.max(x.p,1)}%"></i></div><span class="vl"><b>${esc(x.r.pct)}%</b><small>${shortD(x.r.date)}</small></span></div>`};
-  const rowN=x=>`<div class="r lv-none${sel===x.m?" on":""}" data-m="${esc(x.m)}" role="button" tabindex="0"><span class="nm">${esc(x.m)}</span><div class="tr"><em>ยังไม่มีข้อมูล</em></div><span class="vl"><b>-</b></span></div>`;
-  const foot=`<div class="ax"><span></span><div class="axm b">${[0,25,50,75,100].map(v=>`<u style="left:${v}%">${v}%</u>`).join("")}</div><span></span></div>`;
-  el.innerHTML=`<div class="cbb" style="--l1:${Lw}%;--l2:${W}%">${lg}${head}${rows.map(x=>x.r?row(x):rowN(x)).join("")}${foot}<div class="cbn">ทั้งหมด ${CB_MOTORS.length} DC Motor · ตรวจแล้ว ${have.length}${lastAll?" · บันทึกล่าสุด "+fmtDate(lastAll.date):""} · กดที่แถวเพื่อดูกราฟและประวัติของตัวนั้น</div></div>`;
-  el.onclick=e=>{const r=e.target.closest(".r[data-m]");if(r)cbPick(r.dataset.m)};
-  el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const r=e.target.closest(".r[data-m]");if(r){e.preventDefault();cbPick(r.dataset.m)}}};
+  const W=CB_LEVELS.watch,Lw=CB_LEVELS.low;
+  const lg=`<div class="lg2"><span class="lv-ok"><i></i>ปกติ ≥${W}% <b>${cnt.ok}</b></span><span class="lv-watch"><i></i>ควรเฝ้าดู ${Lw}–${W-1}% <b>${cnt.watch}</b></span><span class="lv-low"><i></i>ต่ำ &lt;${Lw}% <b>${cnt.low}</b></span>${none?`<span class="lv-none"><i></i>ยังไม่ตรวจ <b>${none}</b></span>`:""}</div>`;
+  const row=x=>{const lv=x.r?cbLevel(x.p):"none";
+    return `<div class="r lv-${lv}${sel===x.m?" on":""}" data-m="${esc(x.m)}" role="button" tabindex="0"${x.r?` title="${esc(x.m)} · ${x.p}% · ${fmtDate(x.r.date)}${x.r.inspector?" · "+esc(x.r.inspector):""}"`:""}><span class="nm">${esc(x.m)}</span><div class="tr">${x.r?`<i style="width:${Math.max(x.p,1.5)}%"></i>`:"<em>ยังไม่มีข้อมูล</em>"}</div><span class="vl">${x.r?esc(x.r.pct)+"%":"-"}</span></div>`};
+  el.innerHTML=`<div class="cbb">${lg}${rows.map(row).join("")}</div>`;
+  const pick=onPick||cbPick;
+  el.onclick=e=>{const r=e.target.closest(".r[data-m]");if(r)pick(r.dataset.m)};
+  el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const r=e.target.closest(".r[data-m]");if(r){e.preventDefault();pick(r.dataset.m)}}};
 }
+/* popup กราฟประวัติของมอเตอร์แต่ละตัว (หน้า Home) */
+function cbPopup(m){
+  const dlg=$("cbDlg"),pts=CB.filter(r=>r.motor===m).sort(cbSort),l=pts[pts.length-1];
+  $("cbDT").textContent=m;
+  if(!dlg.open)dlg.showModal();
+  if(!l){$("cbDS").innerHTML="";$("cbDC").innerHTML='<div class="empty">ยังไม่มีข้อมูล Inspection ของ '+esc(m)+'</div>';$("cbDK").innerHTML="";$("cbDH").innerHTML="";return}
+  const lv=cbLevel(+l.pct),v=pts.map(r=>+r.pct).filter(isFinite);
+  $("cbDS").innerHTML=`<span class="pill lv-${lv}"><i></i>${esc(l.pct)}% · ${LV_TXT[lv]}</span><span class="mu">ตรวจล่าสุด ${fmtDate(l.date)}${l.inspector?" · "+esc(l.inspector):""}</span>`;
+  $("cbDC").innerHTML=cbChart(m,$("cbDC").clientWidth);
+  $("cbDK").innerHTML=`<span>ตรวจแล้ว <b>${pts.length}</b> ครั้ง</span><span>ต่ำสุด <b>${Math.min(...v)}%</b></span><span>สูงสุด <b>${Math.max(...v)}%</b></span>`;
+  const rec=pts.slice().reverse(),show=rec.slice(0,8);
+  $("cbDH").innerHTML=`<table class="tq"><thead><tr><th>วันที่</th><th class="n">เหลือ</th><th>ผู้ตรวจเช็ค</th><th>Remark</th></tr></thead><tbody>${show.map(r=>`<tr><td data-l="วันที่">${fmtDate(r.date)}</td><td class="n" data-l="เหลือ"><b>${esc(r.pct)}%</b></td><td data-l="ผู้ตรวจเช็ค">${esc(r.inspector)||"-"}</td><td data-l="Remark">${esc(r.remark)||"-"}</td></tr>`).join("")}</tbody></table>${rec.length>show.length?`<p class="mu" style="margin:8px 0 0;font-size:12.5px">แสดง ${show.length} จาก ${rec.length} ครั้งล่าสุด</p>`:""}<button class="btn gh sm" id="cbDAll" type="button" style="margin-top:10px">ดูประวัติทั้งหมด / แก้ไข</button>`;
+  $("cbDAll").onclick=()=>{$("cbDlg").close();cbPick(m)};
+}
+$("cbDX").onclick=()=>$("cbDlg").close();
+$("cbDlg").addEventListener("click",e=>{if(e.target===$("cbDlg"))$("cbDlg").close()});
 function cbPick(m){$("cfm").value=m;if(PAGE==="cdata"){renderCB();window.scrollTo({top:0,behavior:"smooth"})}else go("cdata")}
 function renderHome(){
   const t=today(),ym=t.slice(0,7),pm=addM(ym,-1),ymOf=r=>(r.date||"").slice(0,7),sum=a=>a.reduce((x,y)=>x+y,0);
@@ -398,7 +420,7 @@ function renderHome(){
     .map(([l,v,s])=>`<div><span>${l}</span><b>${v}${s?`<small>${s}</small>`:""}</b></div>`).join("");
   $("hstatus").innerHTML=Object.entries(ST).map(([k,v])=>{const c=cs(k);return `<div><span>${v}</span> <b style="float:right">${c}</b><i><u style="width:${M.length?c/M.length*100:0}%"></u></i></div>`}).join("");
   $("cbHomeSub").textContent=`ตรวจแล้ว ${cbDone}/${CB_MOTORS.length} ตัว`;
-  cbBars($("cbHome"));
+  cbBars($("cbHome"),"",cbPopup);
   const by={};M.forEach(r=>{const k=ymOf(r);if(k)by[k]=(by[k]||0)+1});
   let cum=0;const rows=Object.keys(by).sort().map(k=>({k,n:by[k],c:cum+=by[k]})).reverse();
   $("hmonths").innerHTML=rows.map(r=>`<tr><td>${MN[+r.k.slice(5)-1]} ${r.k.slice(0,4)}</td><td class="n" data-l="Overhaul (ตัว)">${r.n}</td><td class="n" data-l="สะสม (ตัว)">${r.c}</td></tr>`).join("")||'<tr><td colspan="3" class="empty">ยังไม่มีข้อมูล</td></tr>';
@@ -429,7 +451,7 @@ const say=t=>putMsg("msg",t),psay=t=>putMsg("pmsg",t),csay=t=>putMsg("cmsg",t);
 const npc=r=>String(r.photos||"").split(",").filter(Boolean).length;
 const opts=(a,first)=>(first?`<option value="">${first}</option>`:"")+a.map(b=>`<option>${esc(b)}</option>`).join("");
 function fillSelects(){
-  $("brand").innerHTML=opts([...BRANDS,OTHER],"-- เลือก --");$("store").innerHTML=opts(STORES,"-- เลือก --");$("mount").innerHTML=opts(MOUNTS,"-- เลือก --");
+  $("brand").innerHTML=opts([...BRANDS,OTHER],"-- เลือก --");$("store").innerHTML=opts(STORES,"-- เลือก --");$("mount").innerHTML='<option value="">-- เลือก --</option>'+MOUNTS.map(v=>`<option value="${v}">${esc(MOUNT_TXT[v])}</option>`).join("");
   $("status").innerHTML=Object.entries(ST).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
   $("fStatus").innerHTML='<option value="">ทุกสถานะ</option>'+Object.entries(ST).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
 }
@@ -468,7 +490,7 @@ function Picker(boxId,inId,sayFn){
 const ph=Picker("phBox","phIn",t=>say(t)),pph=Picker("pphBox","pphIn",t=>psay(t)),cph=Picker("cphBox","cphIn",t=>csay(t));
 function resetForm(){
   mEdit=null;mVer=null;ph.reset();
-  ["hp","kw","pole","rpm","frame","remark","brandOther","usedAt","mtq"].forEach(i=>$(i).value="");
+  ["hp","kw","pole","rpm","frame","remark","brandOther","usedAt","mtq",...INSK,"cond"].forEach(i=>$(i).value="");setPlate("");
   $("date").value=today();$("brand").value="";$("mount").value="";$("store").value="";$("status").value="stock";
   $("brandOther").style.display="none";$("usedRow").style.display="none";
   $("mfTitle").textContent="เพิ่มมอเตอร์ใหม่";$("mtNo").textContent="MT-????";$("mtNote").textContent="ระบบออกเลขให้อัตโนมัติเมื่อบันทึก";
@@ -476,12 +498,15 @@ function resetForm(){
 }
 $("brand").onchange=()=>{$("brandOther").style.display=$("brand").value===OTHER?"block":"none"};
 $("status").onchange=()=>{$("usedRow").style.display=$("status").value==="used"?"block":"none"};
+function setPlate(v){$("plC").checked=v==="clear";$("plU").checked=v==="unclear"}
+$("plC").onchange=()=>{if($("plC").checked)$("plU").checked=false};$("plU").onchange=()=>{if($("plU").checked)$("plC").checked=false};
 function mVals(){
   let brand=$("brand").value;if(brand===OTHER)brand=$("brandOther").value.trim();const status=$("status").value;
-  return{date:$("date").value,hp:$("hp").value,kw:$("kw").value,pole:$("pole").value,rpm:$("rpm").value,frame:$("frame").value.trim(),mount:$("mount").value,brand,store:$("store").value,status,usedAt:status==="used"?$("usedAt").value.trim():"",remark:$("remark").value.trim(),photos:ph.keep.join(",")};
+  return{date:$("date").value,hp:$("hp").value,kw:$("kw").value,pole:$("pole").value,rpm:$("rpm").value,frame:$("frame").value.trim(),mount:$("mount").value,brand,store:$("store").value,status,usedAt:status==="used"?$("usedAt").value.trim():"",remark:$("remark").value.trim(),photos:ph.keep.join(","),...Object.fromEntries(INSK.map(k=>[k,$(k).value.trim()])),plate:$("plC").checked?"clear":$("plU").checked?"unclear":"",cond:$("cond").value.trim()};
 }
 async function saveM(pr){
   if(busy)return;const v=mVals();if(!v.date){say("กรุณาเลือกวันที่ Overhaul");return}
+  if(v.cond!==""){const n=Number(v.cond);if(!isFinite(n)||n<1||n>100){say("สภาพภายนอกต้องเป็นตัวเลข 1-100 %");$("cond").focus();return}}
   const was=!!mEdit;setBusy(true);say("กำลังบันทึก...");
   try{
     const out=await doSave("motor",{...v,id:mEdit||""},was?mVer:null,ph.add,say);if(!out)return;
@@ -500,7 +525,7 @@ $("cancel").onclick=()=>{resetForm();say("");go("mdata")};$("clear").onclick=()=
 function editM(id){
   const r=M.find(d=>d.id===id);if(!r)return;
   mEdit=id;mVer=r.version;
-  ["date","hp","kw","pole","rpm","frame","mount","remark","store","status","usedAt"].forEach(k=>$(k).value=r[k]||"");
+  ["date","hp","kw","pole","rpm","frame","mount","remark","store","status","usedAt",...INSK,"cond"].forEach(k=>$(k).value=r[k]||"");setPlate(r.plate||"");
   $("usedRow").style.display=r.status==="used"?"block":"none";
   if(BRANDS.includes(r.brand)||!r.brand){$("brand").value=r.brand||"";$("brandOther").style.display="none"}
   else{$("brand").value=OTHER;$("brandOther").style.display="block";$("brandOther").value=r.brand}
@@ -528,12 +553,17 @@ function renderMotors(){
   const list=M.filter(r=>match(r)).sort((a,b)=>num(b.mt)-num(a.mt));
   $("rows").innerHTML=list.length?list.map(r=>{const np=String(r.photos||"").split(",").filter(Boolean).length;return `<tr class="${r.status==="scrap"?"dead":""}">
    <td class="keep" data-l="เลข MT"><b>${r.mt}</b></td><td data-l="วันที่ Overhaul">${fmtDate(r.date)}</td><td class="n" data-l="Hp">${esc(r.hp)}</td><td class="n" data-l="kW">${esc(r.kw)}</td><td class="n" data-l="Pole">${esc(r.pole)}</td><td class="n" data-l="RPM">${esc(r.rpm)}</td>
-   <td data-l="Frame">${esc(r.frame)}</td><td data-l="Mounting">${esc(r.mount)}</td><td data-l="Brand">${esc(r.brand)}</td><td data-l="ที่เก็บ">${esc(r.store)}</td>
+   <td data-l="Frame">${esc(r.frame)}</td><td data-l="Mounting" title="${esc(MOUNT_TXT[r.mount]||"")}">${esc(r.mount)}</td><td data-l="Brand">${esc(r.brand)}</td><td data-l="ที่เก็บ">${esc(r.store)}</td>
    <td class="keep" data-l="สถานะ"><span class="st ${r.status}">${ST[r.status]||""}</span>${r.usedAt?`<div class="cnt">${esc(r.usedAt)}</div>`:""}</td>
-   <td class="rm" data-l="Remark">${esc(r.remark)}</td><td class="keep" data-l="User">${esc(r.user)}</td>
-   <td class="act"><button class="btn gh sm" data-e="${r.id}">แก้ไข</button> <button class="btn gh sm" data-p="${r.id}">พิมพ์</button>${np?` <button class="btn gh sm" data-i="${r.id}">รูป (${np})</button>`:""} <button class="btn gh sm" data-h="${r.id}">ประวัติ</button> <button class="btn dg sm" data-d="${r.id}">ลบ</button></td></tr>`}).join("")
-   :`<tr><td colspan="14" class="empty">${M.length?"ไม่พบรายการที่ตรงกับตัวกรอง":"ยังไม่มีข้อมูล ไปที่เมนู กรอกข้อมูล เพื่อเพิ่มรายการ"}</td></tr>`;
+   <td data-l="Name plate">${PLATE_TXT[r.plate]?`<span class="pl ${r.plate}">${PLATE_TXT[r.plate]}</span>`:""}</td><td class="n" data-l="สภาพภายนอก">${r.cond?esc(r.cond)+" %":""}</td><td class="rm" data-l="Remark">${esc(r.remark)}</td><td class="keep" data-l="User">${esc(r.user)}</td>
+   <td class="act"><button class="btn gh sm" data-e="${r.id}">แก้ไข</button> <button class="btn gh sm" data-p="${r.id}">พิมพ์</button>${INSK.some(k=>r[k])?` <button class="btn gh sm" data-s="${r.id}">ค่า Insulation</button>`:""}${np?` <button class="btn gh sm" data-i="${r.id}">รูป (${np})</button>`:""} <button class="btn gh sm" data-h="${r.id}">ประวัติ</button> <button class="btn dg sm" data-d="${r.id}">ลบ</button></td></tr>`}).join("")
+   :`<tr><td colspan="16" class="empty">${M.length?"ไม่พบรายการที่ตรงกับตัวกรอง":"ยังไม่มีข้อมูล ไปที่เมนู กรอกข้อมูล เพื่อเพิ่มรายการ"}</td></tr>`;
   $("count").textContent=`แสดง ${list.length} จาก ${M.length} รายการ`;
+}
+function showIns(id){
+  const r=M.find(x=>x.id===id);if(!r)return;$("dlgT").textContent="ผลตรวจสภาพ "+r.mt;
+  const grp=(t,a)=>`<tr><th colspan="2">${t}</th></tr>`+a.map(k=>{const l=INS.find(x=>x[0]===k)[1];return `<tr><td>${l}</td><td class="n"><b>${esc(r[k])||"-"}</b></td></tr>`}).join("");
+  $("dlgB").innerHTML=`<div class="wrap"><table class="tq insx"><tbody>${grp("Insulation test · ต่อกราวด์",["i_ug","i_vg","i_wg"])}${grp("Insulation test · ระหว่างเฟส",["i_uv","i_uw","i_vw"])}${grp("ขดลวด",["i_u12","i_v12","i_w12"])}<tr><th colspan="2">สภาพทั่วไป</th></tr><tr><td>Name plate</td><td class="n"><b>${PLATE_TXT[r.plate]||"-"}</b></td></tr><tr><td>สภาพภายนอกของ Motor</td><td class="n"><b>${r.cond?esc(r.cond)+" %":"-"}</b></td></tr></tbody></table></div>`;$("dlg").showModal();
 }
 async function showPhotos(kind,id){
   const r=L(kind).find(d=>d.id===id);if(!r)return;const nm=kind==="motor"?r.mt:kind==="cb"?r.motor:(r.wo||"แผนงาน");
@@ -543,7 +573,7 @@ async function showPhotos(kind,id){
   $("gal").innerHTML=h||"ไม่มีรูป";
 }
 $("rows").onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
-  if(d.e)editM(d.e);else if(d.p)printSticker(M.find(x=>x.id===d.p));else if(d.i)showPhotos("motor",d.i);else if(d.h)showHist("motor",d.h);else if(d.d)delRec("motor",d.d)};
+  if(d.e)editM(d.e);else if(d.p)printSticker(M.find(x=>x.id===d.p));else if(d.i)showPhotos("motor",d.i);else if(d.s)showIns(d.s);else if(d.h)showHist("motor",d.h);else if(d.d)delRec("motor",d.d)};
 $("hpChips").onclick=e=>{const c=e.target.closest(".chip");if(!c||c.disabled)return;const h=c.dataset.hp;$("fHp").value=$("fHp").value===h?"":h;renderMotors()};
 ["q","fHp","fBrand","fStore","fStatus"].forEach(i=>$(i).oninput=renderMotors);
 $("reset").onclick=()=>{["q","fHp","fBrand","fStore","fStatus"].forEach(i=>$(i).value="");renderMotors()};
@@ -552,8 +582,8 @@ $("refreshBtn").onclick=()=>refresh().catch(e=>alert("โหลดข้อม�
 /* ---- ส่งออก / นำเข้า ---- */
 function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function csv(head,rows,name){const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;download(name,"\ufeff"+[head,...rows].map(r=>r.map(q).join(",")).join("\r\n"),"text/csv;charset=utf-8")}
-$("exCsv").onclick=()=>csv(["เลข MT","วันที่ Overhaul","Hp","kW","Pole","RPM","FRAME SIZE","Mounting Type","BRAND","สถานที่จัดเก็บ","สถานะ","ใช้งานที่","Remark","จำนวนรูป","User"],
-  M.filter(r=>match(r)).sort((a,b)=>num(a.mt)-num(b.mt)).map(r=>[r.mt,fmtDate(r.date),r.hp,r.kw,r.pole,r.rpm,r.frame,r.mount,r.brand,r.store,ST[r.status],r.usedAt,r.remark,String(r.photos||"").split(",").filter(Boolean).length,r.user]),`overhaul_motor_${today()}.csv`);
+$("exCsv").onclick=()=>csv(["เลข MT","วันที่ Overhaul","Hp","kW","Pole","RPM","FRAME SIZE","Mounting Type","BRAND","สถานที่จัดเก็บ","สถานะ","ใช้งานที่","Remark","จำนวนรูป","User",...INS.map(x=>"Insulation "+x[1]),"Name plate","สภาพภายนอก (%)"],
+  M.filter(r=>match(r)).sort((a,b)=>num(a.mt)-num(b.mt)).map(r=>[r.mt,fmtDate(r.date),r.hp,r.kw,r.pole,r.rpm,r.frame,r.mount,r.brand,r.store,ST[r.status],r.usedAt,r.remark,String(r.photos||"").split(",").filter(Boolean).length,r.user,...INSK.map(k=>r[k]||""),PLATE_TXT[r.plate]||"",r.cond||""]),`overhaul_motor_${today()}.csv`);
 $("exJson").onclick=()=>download(`overhaul_backup_${today()}.json`,JSON.stringify(M,null,1),"application/json");
 $("imJson").onclick=()=>$("file").click();
 $("file").onchange=e=>{
@@ -697,12 +727,12 @@ window.addEventListener("beforeunload",e=>{if(CQ.length){e.preventDefault();e.re
 const cbCol=m=>{const i=CB_MOTORS.indexOf(m);return `hsl(${Math.round((i<0?0:i)*360/CB_MOTORS.length)} 70% 55%)`};
 const cbSort=(a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt;
 const shortD=ds=>{const[y,m,d]=ds.split("-");return `${d}/${m}/${y.slice(2)}`};
-function cbChart(f){
+function cbChart(f,w){
   const ms=f?[f]:[...new Set(CB.map(r=>r.motor))].sort((a,b)=>CB_MOTORS.indexOf(a)-CB_MOTORS.indexOf(b));
   const sets=ms.map(m=>({m,pts:CB.filter(r=>r.motor===m).sort(cbSort).map(r=>({t:Date.parse(r.date+"T00:00:00"),d:r.date,v:Number(r.pct),i:r.inspector||""}))})).filter(s=>s.pts.length);
   if(!sets.length)return '<div class="empty">ยังไม่มีข้อมูล Inspection'+(f?" ของ "+esc(f):"")+'</div>';
   const all=sets.flatMap(s=>s.pts);let t0=Math.min(...all.map(p=>p.t)),t1=Math.max(...all.map(p=>p.t));if(t0===t1){t0-=864e5;t1+=864e5}
-  const W=Math.max(300,Math.round($("cchart").clientWidth||760)),H=W<500?250:300,L=46,R=18,T=18,B=36,X=t=>L+(W-L-R)*(t-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-v/100);
+  const W=Math.max(300,Math.round(w||$("cchart").clientWidth||760)),H=W<500?250:300,L=46,R=18,T=18,B=36,X=t=>L+(W-L-R)*(t-t0)/(t1-t0),Y=v=>T+(H-T-B)*(1-v/100);
   let g="";for(let v=0;v<=100;v+=25)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--ln)"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" style="fill:var(--mu);font-size:12px">${v}%</text>`;
   const nt=Math.min(W<500?4:6,Math.max(2,Math.round((t1-t0)/864e5)+1));
   for(let i=0;i<nt;i++){const t=t0+(t1-t0)*i/(nt-1),d=new Date(t),ds=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -712,7 +742,7 @@ function cbChart(f){
     s.pts.forEach(p=>{g+=`<circle cx="${X(p.t)}" cy="${Y(p.v)}" r="4" style="fill:${c}"><title>${esc(s.m)} · ${fmtDate(p.d)} · ${p.v}%${p.i?" · "+esc(p.i):""}</title></circle>`;
       if(f&&s.pts.length<=20)g+=`<text x="${X(p.t)}" y="${Y(p.v)-9}" text-anchor="middle" style="fill:var(--ink);font-size:12px">${p.v}</text>`})});
   const leg=f?"":`<div class="leg">${sets.map(s=>`<span><i style="background:${cbCol(s.m)}"></i>${esc(s.m)}</span>`).join("")}</div>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="ความยาว Carbon brush ที่เหลือ (%) ตามวันที่บันทึก"><text x="${L}" y="12" style="fill:var(--mu);font-size:12px">ความยาวที่เหลือ (%)</text>${g}</svg>${leg}`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="ความยาว Carbon brush ที่เหลือ (%) ตามวันที่บันทึก">${g}</svg>${leg}`;
 }
 function renderCB(){
   const f=$("cfm").value,list=CB.filter(r=>!f||r.motor===f).sort((a,b)=>cbSort(b,a));
