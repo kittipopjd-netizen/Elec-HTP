@@ -1,4 +1,4 @@
-const APP_VER="17";
+const APP_VER="18";
 /* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
 (function(){
   const m=document.querySelector('meta[name="app-version"]'),iv=m?m.content:"เก่า";
@@ -13,7 +13,7 @@ const APP_VER="17";
   document.querySelectorAll("body,html,#side,.main,#auth").forEach(el=>[...el.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim())n.remove()}));
   [...document.body.children].forEach(el=>{if(!el.matches(ok)&&!el.children.length&&el.textContent.trim().length<=2)el.remove()});
 })();
-const BRANDS=["TECO","SIEMENS","HARDEN","SMB","Guange","KRAMER","CALPEDA","Bardigital"];
+const BRANDS=["TECO","SIEMENS","HASCON","CALPEDA","BARDIGAIL"];
 const STORES=["Store เถื่อน","Store HTP","หลัง Store"];
 const MOUNTS=["B3","B5","B14","B34","B35"];
 const MOUNT_TXT={B3:"B3 (ขาตั้ง / Foot Mounted)",B5:"B5 (หน้าแปลนใหญ่ / Flange Mounted)",B14:"B14 (หน้าแปลนเล็ก / Face Mounted)",B34:"B34 (ขาตั้ง + หน้าแปลนเล็ก / Foot & Face Mounted)",B35:"B35 (ขาตั้ง + หน้าแปลนใหญ่ / Foot & Flange Mounted)"};
@@ -30,7 +30,7 @@ const CB_SIZE=[["SA.01","10009690","504335","Fan Pump","2(8) x 32 x 40","EG283",
 const MN=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const MS=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const WD=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
-const OTHER="อื่นๆ",SK="overhaul_settings_v1",SYNC_MS=120000; // ลดการใช้ GitHub API เมื่อพนักงานหลายคนเปิดพร้อมกัน
+const OTHER="อื่นๆ (ระบุ)",SK="overhaul_settings_v1",SYNC_MS=120000; // ลดการใช้ GitHub API เมื่อพนักงานหลายคนเปิดพร้อมกัน
 const NAV=[["home","Home","home"],{g:"Overhaul Motor",items:[["mform","กรอกข้อมูล"],["mdata","ข้อมูลที่เก็บไว้"]]},{g:"แผนงานประจำวัน",items:[["pform","กรอกข้อมูล"],["pdata","ข้อมูลที่เก็บไว้"]]},{g:"Inspection Carbon Brush",items:[["cform","กรอกข้อมูล"],["cdata","ประวัติและกราฟ"],["csize","Size Carbon brush"]]}]; // เพิ่มเมนูใหม่ในอนาคตที่นี่
 const IC={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
