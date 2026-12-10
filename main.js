@@ -1,15 +1,15 @@
-const APP_VER="20";
+const APP_VER="21";
 /* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
 (function(){
   const m=document.querySelector('meta[name="app-version"]'),iv=m?m.content:"เก่า";
-  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")||!document.getElementById("cbDlg")||!document.getElementById("mdDlg")){
+  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")||!document.getElementById("cbDlg")||!document.getElementById("mdDlg")||!document.getElementById("dcDlg")){
     document.body.style.cssText="display:block;background:#0e1116;color:#e8ebf0;padding:28px;font:16px/1.7 sans-serif";
     document.body.innerHTML='<h2>ไฟล์ของระบบไม่ตรงกัน</h2><p>index.html = เวอร์ชัน <b>'+iv+'</b> แต่ main.js = เวอร์ชัน <b>'+APP_VER+'</b></p><p>วิธีแก้: อัปโหลด <b>index.html</b>, <b>main.js</b> และ <b>sw.js</b> ที่ได้ล่าสุดขึ้น repo ให้ครบทั้ง 3 ไฟล์ (Add file → Upload files) รอ 1-2 นาที แล้วกด Ctrl+Shift+R</p><p style="color:#8b93a1">ข้อมูลที่บันทึกไว้ไม่ได้หายไปไหน เก็บอยู่ใน Gist ตามเดิม</p>';
     throw new Error("index.html / main.js version mismatch");
   }
   const v=document.getElementById("ver");if(v)v.textContent="เวอร์ชัน "+APP_VER;
   /* ลบตัวอักษรแปลกปลอมที่อาจหลุดอยู่นอกแท็กใน index.html (เช่น พิมพ์ตัวอักษรเกินตอนแก้ไฟล์) */
-  const ok="#auth,#side,.main,#dlg,#cbDlg,#mdDlg,#sticker,script,style,noscript,link,meta";
+  const ok="#auth,#side,.main,#dlg,#cbDlg,#mdDlg,#dcDlg,#sticker,script,style,noscript,link,meta";
   document.querySelectorAll("body,html,#side,.main,#auth").forEach(el=>[...el.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim())n.remove()}));
   [...document.body.children].forEach(el=>{if(!el.matches(ok)&&!el.children.length&&el.textContent.trim().length<=2)el.remove()});
 })();
@@ -22,7 +22,8 @@ const INS=[["i_ug","U - G"],["i_vg","V - G"],["i_wg","W - G"],["i_uv","U - V"],[
 const PLATE_TXT={clear:"ชัดเจน",unclear:"ไม่ชัด"};
 const INSK=INS.map(x=>x[0]),EXTRA=[...INSK,"plate","cond"];
 const ST={stock:"ในสต็อก",used:"นำไปใช้งานแล้ว",scrap:"เสียหาย ซ่อมไม่ได้"};
-const LBL={i_ug:"Insulation Phase U-G",i_vg:"Insulation Phase V-G",i_wg:"Insulation Phase W-G",i_uv:"Insulation Phase U-V",i_uw:"Insulation Phase U-W",i_vw:"Insulation Phase V-W",i_u12:"Insulation U1-U2",i_v12:"Insulation V1-V2",i_w12:"Insulation W1-W2",plate:"Name plate",cond:"สภาพภายนอก (%)",date:"วันที่",hp:"Hp",kw:"kW",pole:"Pole",rpm:"RPM",frame:"Frame",mount:"Mounting",brand:"Brand",store:"ที่เก็บ",status:"สถานะ",usedAt:"ใช้งานที่",remark:"Remark",photos:"รูปภาพ",wo:"Work Order",desc:"Description work",people:"ผู้ปฏิบัติงาน",motor:"DC Motor",pct:"ความยาวที่เหลือ (%)",inspector:"ผู้ตรวจเช็ค"};
+const DCU_N=24,DCU_ST={using:"กำลังใช้งาน",spare:"ใช้งานได้ Spare part",test:"รอติดตั้งทดสอบการทำงาน",wait:"รอซ่อม",repair:"ส่งซ่อมภายนอก"};
+const LBL={no:"DCU No.",loc:"จุดที่ใช้งาน",instDate:"วันที่ติดตั้ง",faultDate:"วันที่ถอด",fault:"อาการเสีย",repairDate:"วันที่ส่งซ่อม",repairNote:"รายละเอียดการส่งซ่อม",operator:"ผู้ดำเนินการ",i_ug:"Insulation Phase U-G",i_vg:"Insulation Phase V-G",i_wg:"Insulation Phase W-G",i_uv:"Insulation Phase U-V",i_uw:"Insulation Phase U-W",i_vw:"Insulation Phase V-W",i_u12:"Insulation U1-U2",i_v12:"Insulation V1-V2",i_w12:"Insulation W1-W2",plate:"Name plate",cond:"สภาพภายนอก (%)",date:"วันที่",hp:"Hp",kw:"kW",pole:"Pole",rpm:"RPM",frame:"Frame",mount:"Mounting",brand:"Brand",store:"ที่เก็บ",status:"สถานะ",usedAt:"ใช้งานที่",remark:"Remark",photos:"รูปภาพ",wo:"Work Order",desc:"Description work",people:"ผู้ปฏิบัติงาน",motor:"DC Motor",pct:"ความยาวที่เหลือ (%)",inspector:"ผู้ตรวจเช็ค"};
 // รายชื่อ DC Motor ในเมนู Inspection Carbon Brush (แก้ไข/เพิ่มชื่อได้ที่นี่)
 const CB_MOTORS=["FAN PUMP","WIRE DRIVE","SUCTION CR.","DANDY ROOL","SUCTION PICK-UP","2 RD PRESS","1ST DRYER #1","2ND DRYER #2","3RD DRYER #3","SIZEPRESS BTM","SIZEPRESS TOP","4TH DRYER #4","5TH DRYER #5","CALENDER","POPE RELL","WINDER DRUM#1","WINDER DRUM#2"];
 // ตาราง Size Carbon brush (Number, ITEM, OLD ITEM, Equipment, SIZE, GRADE, Quantity, Store, Shelf)
@@ -31,7 +32,7 @@ const MN=["มกราคม","กุมภาพันธ์","มีนาค
 const MS=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const WD=["อา.","จ.","อ.","พ.","พฤ.","ศ.","ส."];
 const OTHER="อื่นๆ (ระบุ)",SK="overhaul_settings_v1",SYNC_MS=120000; // ลดการใช้ GitHub API เมื่อพนักงานหลายคนเปิดพร้อมกัน
-const NAV=[["home","Home","home"],{g:"Overhaul Motor",items:[["mform","กรอกข้อมูล"],["mdata","ข้อมูลที่เก็บไว้"]]},{g:"แผนงานประจำวัน",items:[["pform","กรอกข้อมูล"],["pdata","ข้อมูลที่เก็บไว้"]]},{g:"Inspection Carbon Brush",items:[["cform","กรอกข้อมูล"],["cdata","ประวัติและกราฟ"],["csize","Size Carbon brush"]]}]; // เพิ่มเมนูใหม่ในอนาคตที่นี่
+const NAV=[["home","Home","home"],{g:"Overhaul Motor",items:[["mform","กรอกข้อมูล"],["mdata","ข้อมูลที่เก็บไว้"]]},{g:"แผนงานประจำวัน",items:[["pform","กรอกข้อมูล"],["pdata","ข้อมูลที่เก็บไว้"]]},{g:"Inspection Carbon Brush",items:[["cform","กรอกข้อมูล"],["cdata","ประวัติและกราฟ"],["csize","Size Carbon brush"]]},{g:"DCU",items:[["dform","กรอกข้อมูล"],["ddata","ประวัติ DCU"]]}]; // เพิ่มเมนูใหม่ในอนาคตที่นี่
 const IC={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'};
 const ico=k=>`<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
 const $=id=>document.getElementById(id);
@@ -45,7 +46,7 @@ function fmtTs(t){const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMon
 function addM(ym,n){const[y,m]=ym.split("-").map(Number),d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`}
 function dayLbl(ds){const[y,m,d]=ds.split("-").map(Number);return WD[new Date(y,m-1,d).getDay()]+" "+fmtDate(ds)}
 
-let M=[],P=[],CB=[],PEOPLE=[],REV="",ME=null,TOKEN="",PAGE="home",busy=false,poll=null;
+let M=[],P=[],CB=[],DCU=[],PEOPLE=[],REV="",ME=null,TOKEN="",PAGE="home",busy=false,poll=null;
 let mEdit=null,mVer=null,pEdit=null,pVer=null,cEdit=null,cVer=null,last=null,PM=today().slice(0,7),HY=+today().slice(0,4);
 const PC={};
 let S=(()=>{try{return Object.assign({w:70,h:40},JSON.parse(localStorage.getItem(SK)))}catch(e){return{w:70,h:40}}})();
@@ -102,7 +103,7 @@ async function readState(sha){
   for(const [n,x] of Object.entries(g.files))f[n]=x.truncated?await (await fetch(x.raw_url)).text():x.content;
   const ver=g.history[0].version;
   return{ver,expect:ver,raw:f,motors:J(f["motors.json"],[]),plans:J(f["plans.json"],[]),users:J(f["users.json"],{}),meta:J(f["meta.json"],{counter:0}),
-    hm:J(f["hist_motor.json"],[]),hp:J(f["hist_plan.json"],[]),cb:J(f["cb.json"],[]),hc:J(f["hist_cb.json"],[]),allowed:lines(f["allowed.txt"]),reset:lines(f["reset.txt"])};
+    hm:J(f["hist_motor.json"],[]),hp:J(f["hist_plan.json"],[]),cb:J(f["cb.json"],[]),hc:J(f["hist_cb.json"],[]),dcu:J(f["dcu.json"],[]),hd:J(f["hist_dcu.json"],[]),allowed:lines(f["allowed.txt"]),reset:lines(f["reset.txt"])};
 }
 async function headVer(){return (await gh(`/gists/${CFG.gist}/commits?per_page=1`))[0].version}
 /* เขียนแบบ optimistic: ถ้ามีคนบันทึกแทรกระหว่างอ่านกับเขียน (ตรวจจาก commit ก่อนหน้า) จะคำนวณใหม่บนข้อมูลล่าสุดแล้วเขียนซ้ำ */
@@ -119,11 +120,12 @@ async function mutate(op){
 }
 const TBL={motor:{key:"motors",file:"motors.json",hkey:"hm",hfile:"hist_motor.json",ref:"mt",fields:["date","hp","kw","pole","rpm","frame","mount","brand","store","status","usedAt","remark","photos","i_ug","i_vg","i_wg","i_uv","i_uw","i_vw","i_u12","i_v12","i_w12","plate","cond"]},
   plan:{key:"plans",file:"plans.json",hkey:"hp",hfile:"hist_plan.json",ref:"id",fields:["date","wo","desc","people","remark","photos"]},
-  cb:{key:"cb",file:"cb.json",hkey:"hc",hfile:"hist_cb.json",ref:"id",fields:["date","motor","pct","inspector","remark","photos"]}};
+  cb:{key:"cb",file:"cb.json",hkey:"hc",hfile:"hist_cb.json",ref:"id",fields:["date","motor","pct","inspector","remark","photos"]},
+  dcu:{key:"dcu",file:"dcu.json",hkey:"hd",hfile:"hist_dcu.json",ref:"id",fields:["date","no","status","loc","instDate","faultDate","fault","repairDate","repairNote","operator","remark","photos"]}};
 const need=(st,uid)=>{if(!st.allowed.includes(uid)||!st.users[uid])throw new Error("UNAUTHORIZED")};
 const initFiles=a=>({"allowed.txt":{content:"# รายชื่อรหัสพนักงานที่อนุญาตให้ใช้ระบบ (หนึ่งรหัสต่อบรรทัด) เพิ่ม/ลบได้ที่ไฟล์นี้\n"+a+"\n"},
   "reset.txt":{content:"# ใส่รหัสพนักงานที่ต้องการรีเซ็ตรหัสผ่านไว้ที่นี่ (หนึ่งรหัสต่อบรรทัด) คนนั้นจะสมัครตั้งรหัสใหม่ได้\n"},
-  "users.json":{content:"{}"},"meta.json":{content:'{"counter":0}'},"motors.json":{content:"[]"},"plans.json":{content:"[]"},"hist_motor.json":{content:"[]"},"hist_plan.json":{content:"[]"},"cb.json":{content:"[]"},"hist_cb.json":{content:"[]"}});
+  "users.json":{content:"{}"},"meta.json":{content:'{"counter":0}'},"motors.json":{content:"[]"},"plans.json":{content:"[]"},"hist_motor.json":{content:"[]"},"hist_plan.json":{content:"[]"},"cb.json":{content:"[]"},"hist_cb.json":{content:"[]"},"dcu.json":{content:"[]"},"hist_dcu.json":{content:"[]"}});
 function lockInfo(){try{return JSON.parse(localStorage.getItem("oh_f")||"{}")}catch(e){return{}}}
 function locked(id){const x=lockInfo()[id];return !!x&&x.n>=5&&x.u>Date.now()}
 function noteFail(id){const o=lockInfo(),now=Date.now(),x=o[id]&&o[id].u>now?o[id]:{n:0,u:now+6e5};x.n++;o[id]=x;try{localStorage.setItem("oh_f",JSON.stringify(o))}catch(e){}}
@@ -171,7 +173,7 @@ async function api_change_password(id,oldPw,newPw){
 async function api_rev(uid){return headVer()}
 async function api_list(uid){
   const st=await readState();need(st,uid);
-  return{motors:st.motors,plans:st.plans,cb:st.cb,rev:st.ver,me:{id:uid,name:st.users[uid].name||uid},
+  return{motors:st.motors,plans:st.plans,cb:st.cb,dcu:st.dcu,rev:st.ver,me:{id:uid,name:st.users[uid].name||uid},
     people:Object.entries(st.users).filter(([i,u])=>st.allowed.includes(i)&&u.name).map(([i,u])=>({id:i,name:u.name}))};
 }
 async function api_history(uid,kind,ref){
@@ -204,6 +206,11 @@ function saveOp(st,T,kind,uid,rec,expVer,refs){
   if(kind==="motor"){INSK.forEach(k=>{clean[k]=clean[k].slice(0,16)});
     if(clean.plate&&!PLATE_TXT[clean.plate])throw new Error("ค่า Name plate ไม่ถูกต้อง");
     if(clean.cond!==""){const n=Number(clean.cond);if(!isFinite(n)||n<1||n>100)throw new Error("สภาพภายนอกต้องเป็นตัวเลข 1-100 %");clean.cond=String(n)}}
+  if(kind==="dcu"){const n=Number(clean.no);if(!Number.isInteger(n)||n<1||n>DCU_N)throw new Error("เลข DCU ต้องเป็นจำนวนเต็ม 1-"+DCU_N);clean.no=String(n);
+    if(!DCU_ST[clean.status])throw new Error("กรุณาเลือกสถานะ");if(!clean.operator)throw new Error("กรุณาเลือกผู้ดำเนินการ");
+    ["instDate","faultDate","repairDate"].forEach(k=>{if(clean[k]&&!/^\d{4}-\d{2}-\d{2}$/.test(clean[k]))throw new Error("รูปแบบวันที่ไม่ถูกต้อง")});
+    if(clean.instDate&&clean.faultDate&&clean.faultDate<clean.instDate)throw new Error("วันที่ถอดต้องไม่ก่อนวันที่ติดตั้ง");
+    clean.fault=clean.fault.slice(0,600);clean.loc=clean.loc.slice(0,120);clean.repairNote=clean.repairNote.slice(0,300)}
   if(kind==="plan"&&!clean.wo&&!clean.desc)throw new Error("กรุณากรอก Work Order หรือรายละเอียดงาน");
   if(kind==="cb"){if(!clean.motor)throw new Error("กรุณาเลือก DC Motor");if(!clean.inspector)throw new Error("กรุณาเลือกผู้ตรวจเช็ค");const n=Number(clean.pct);if(clean.pct===""||!isFinite(n)||n<0||n>100)throw new Error("ความยาวที่เหลือต้องเป็นตัวเลข 0-100 %");clean.pct=String(n)}
   const isNew=!rec.id;let cur=null,idx=-1;
@@ -282,11 +289,11 @@ async function api(fn,...a){
 }
 const call=(fn,...a)=>api(fn,TOKEN,...a);
 
-const L=k=>k==="motor"?M:k==="cb"?CB:P;
+const L=k=>k==="motor"?M:k==="cb"?CB:k==="dcu"?DCU:P;
 function upsert(k,r){const l=L(k),i=l.findIndex(d=>d.id===r.id);if(i>=0)l[i]=r;else l.unshift(r)}
 function stamp(t){$("sync").textContent=t||"อัปเดตล่าสุด "+new Date().toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})}
 async function refresh(){
-  const r=await call("api_list");M=r.motors;P=r.plans;CB=r.cb||[];PEOPLE=r.people;REV=r.rev;setMe(r.me);
+  const r=await call("api_list");M=r.motors;P=r.plans;CB=r.cb||[];DCU=r.dcu||[];PEOPLE=r.people;REV=r.rev;setMe(r.me);
   fillLists();render();stamp();
   const c=mEdit&&M.find(d=>d.id===mEdit);
   if(c&&c.version!==mVer)say("คำเตือน: "+c.mt+" ถูกแก้ไขโดย "+(c.updatedBy||"ผู้อื่น")+" ระหว่างที่คุณกำลังแก้ไข ถ้ากดบันทึกระบบจะถามยืนยัน");
@@ -298,7 +305,7 @@ async function checkRev(){
   try{const v=await call("api_rev");if(v!==REV)await refresh();else stamp()}catch(e){stamp("เชื่อมต่อไม่ได้")}
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkRev()});
-function setBusy(b){busy=b;$("save").disabled=$("saveP").disabled=$("psave").disabled=$("csave").disabled=$("cadd").disabled=b}
+function setBusy(b){busy=b;$("save").disabled=$("saveP").disabled=$("psave").disabled=$("csave").disabled=$("cadd").disabled=$("dsave").disabled=b}
 async function doSave(kind,rec,ver,add,say2){
   let res=await call("api_save",kind,rec,ver,add||[]);
   if(res.gone){say2("รายการนี้ถูกลบโดยผู้อื่นแล้ว");await refresh();return null}
@@ -313,7 +320,7 @@ async function doSave(kind,rec,ver,add,say2){
 }
 async function delRec(kind,id){
   const r=L(kind).find(d=>d.id===id);if(!r)return;
-  const nm=kind==="motor"?r.mt:kind==="cb"?(r.motor+" "+fmtDate(r.date)):(r.wo||"แผนงาน");
+  const nm=kind==="motor"?r.mt:kind==="cb"?(r.motor+" "+fmtDate(r.date)):kind==="dcu"?("DCU No."+r.no+" "+fmtDate(r.date)):(r.wo||"แผนงาน");
   if(!confirm(`ลบ ${nm} พร้อมประวัติทั้งหมด?`+(kind==="motor"?'\nถ้าเสียหายใช้ไม่ได้ ให้ใช้สถานะ "เสียหาย ซ่อมไม่ได้" แทนการลบ':"")))return;
   try{
     const res=await call("api_delete",kind,id,r.version);
@@ -331,7 +338,7 @@ async function showHist(kind,id){
     $("dlgB").innerHTML=h.map(x=>`<div class="hi"><b>${esc(x.act)}</b><small>${fmtTs(x.ts)}${x.u?" โดย "+esc(x.u):""}</small>${x.ch&&x.ch.length?"<ul>"+x.ch.map(c=>`<li>${esc(LBL[c.k]||c.k)}: ${esc(hv(c.k,c.a))} → ${esc(hv(c.k,c.b))}</li>`).join("")+"</ul>":""}</div>`).join("")||"ไม่มีประวัติ";
   }catch(e){$("dlgB").textContent="โหลดประวัติไม่สำเร็จ: "+(e.message||e)}
 }
-function hv(k,v){return k==="plate"?(PLATE_TXT[v]||v||"-"):k==="cond"?(v===""||v==null?"-":v+" %"):k==="status"?(ST[v]||v||"-"):k==="date"?fmtDate(v):k==="pct"?(v===""||v==null?"-":v+" %"):k==="photos"?String(v||"").split(",").filter(Boolean).length+" รูป":(v||"-")}
+function hv(k,v){return k==="no"?"DCU No."+v:(k==="instDate"||k==="faultDate"||k==="repairDate")?(fmtDate(v)||"-"):k==="plate"?(PLATE_TXT[v]||v||"-"):k==="cond"?(v===""||v==null?"-":v+" %"):k==="status"?(ST[v]||DCU_ST[v]||v||"-"):k==="date"?fmtDate(v):k==="pct"?(v===""||v==null?"-":v+" %"):k==="photos"?String(v||"").split(",").filter(Boolean).length+" รูป":(v||"-")}
 $("dlgX").onclick=()=>$("dlg").close();
 
 /* ---- ธีม / เมนู ---- */
@@ -348,7 +355,7 @@ function route(){
   document.querySelectorAll("#nav .ni").forEach(e=>e.classList.toggle("on",e.dataset.go===PAGE));
   render();window.scrollTo(0,0);
 }
-function render(){if(PAGE==="home")renderHome();else if(PAGE==="mdata")renderMotors();else if(PAGE==="pdata")renderPlans();else if(PAGE==="cdata")renderCB()}
+function render(){if(PAGE==="home")renderHome();else if(PAGE==="mdata")renderMotors();else if(PAGE==="pdata")renderPlans();else if(PAGE==="cdata")renderCB();else if(PAGE==="ddata")renderDcu()}
 function setMe(m){ME=m;if(m){try{sessionStorage.setItem("oh_me",JSON.stringify(m))}catch(e){}$("meName").textContent=m.name;$("meId").textContent="User "+m.id;$("meAv").textContent=(m.name||m.id).trim().charAt(0).toUpperCase()}}
 
 /* ---- Home / Dashboard ---- */
@@ -420,7 +427,7 @@ function renderHome(){
     .map(([l,v,s])=>`<div><span>${l}</span><b>${v}${s?`<small>${s}</small>`:""}</b></div>`).join("");
   $("hstatus").innerHTML=Object.entries(ST).map(([k,v])=>{const c=cs(k);return `<div><span>${v}</span> <b style="float:right">${c}</b><i><u style="width:${M.length?c/M.length*100:0}%"></u></i></div>`}).join("");
   $("cbHomeSub").textContent=`ตรวจแล้ว ${cbDone}/${CB_MOTORS.length} ตัว`;
-  cbBars($("cbHome"),"",cbPopup);
+  cbBars($("cbHome"),"",cbPopup);renderDcuHome();
   const by={};M.forEach(r=>{const k=ymOf(r);if(k)by[k]=(by[k]||0)+1});
   let cum=0;const rows=Object.keys(by).sort().map(k=>({k,n:by[k],c:cum+=by[k]})).reverse();
   $("hmonths").innerHTML=rows.map(r=>`<tr><td>${MN[+r.k.slice(5)-1]} ${r.k.slice(0,4)}</td><td class="n" data-l="Overhaul (ตัว)">${r.n}</td><td class="n" data-l="สะสม (ตัว)">${r.c}</td></tr>`).join("")||'<tr><td colspan="3" class="empty">ยังไม่มีข้อมูล</td></tr>';
@@ -445,7 +452,7 @@ $("sw").onchange=$("sh").onchange=saveS;
 $("testPrint").onclick=()=>{saveS();sticker({mt:"MT-0000",hp:"10",kw:"7.5",pole:"4",rpm:"1450",frame:"132M",date:today(),status:"stock"});window.print()};
 
 /* ---- ฟอร์มมอเตอร์ ---- */
-const ERRT=/^(กรุณา|บันทึกไม่สำเร็จ|ความยาว|แนบรูป|เชื่อมต่อไม่ได้|แก้ไข.*ไม่ได้)/;
+const ERRT=/^(กรุณา|เลข DCU|วันที่ถอด|รูปแบบวันที่|บันทึกไม่สำเร็จ|ความยาว|แนบรูป|เชื่อมต่อไม่ได้|แก้ไข.*ไม่ได้)/;
 const putMsg=(id,t)=>{const e=$(id);e.textContent=t;e.style.color=ERRT.test(t)?"var(--bad)":""};
 const say=t=>putMsg("msg",t),psay=t=>putMsg("pmsg",t),csay=t=>putMsg("cmsg",t);
 const npc=r=>String(r.photos||"").split(",").filter(Boolean).length;
@@ -464,7 +471,7 @@ function fillLists(){
   $("fStore").innerHTML=opts([...new Set([...STORES,...M.map(d=>d.store).filter(Boolean)])],"ทุกที่เก็บ");
   ["fHp","fBrand","fStore"].forEach((i,k)=>$(i).value=keep[k]);
   $("ppick").innerHTML='<option value="">+ เลือกผู้ปฏิบัติงานจากรายชื่อสมาชิก</option>'+PEOPLE.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} (${esc(p.id)})</option>`).join("");
-  fillInsp();
+  fillInsp();fillDcu();
 }
 function shrink(file,max=900,q=.7){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);
   im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",q))};
@@ -800,15 +807,174 @@ $("crows").onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t
 $("cCsv").onclick=()=>csv(["วันที่","DC Motor","ความยาวที่เหลือ (%)","ผู้ตรวจเช็ค","Remark","จำนวนรูป","User"],CB.filter(r=>!$("cfm").value||r.motor===$("cfm").value).sort(cbSort).map(r=>[fmtDate(r.date),r.motor,r.pct,r.inspector||"",r.remark,npc(r),r.user]),`carbon_brush_${today()}.csv`);
 $("csizeRows").innerHTML=CB_SIZE.map(r=>`<tr>${["Number","ITEM","OLD ITEM","Equipment","SIZE","GRADE","Quantity","Store","Shelf"].map((h,i)=>`<td data-l="${h}"${i===3?' class="keep"':""}>${i===3?"<b>"+esc(r[i])+"</b>":esc(r[i])}</td>`).join("")}</tr>`).join("");
 
+
+/* ================= DCU (24 ตัว) ================= */
+let dEdit=null,dVer=null,DCM=null;
+const dsay=t=>putMsg("dmsg",t);
+const dph=Picker("dphBox","dphIn",t=>dsay(t));
+const dcuSort=(a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0);
+const dcuRecs=n=>DCU.filter(r=>+r.no===n).sort(dcuSort);
+const dcTag=st=>DCU_ST[st]?`<span class="dcs s-${st}">${DCU_ST[st]}</span>`:"";
+function durDays(a,b){if(!a||!b)return null;const x=Date.parse(a+"T00:00:00"),y=Date.parse(b+"T00:00:00");if(!isFinite(x)||!isFinite(y)||y<x)return null;return Math.round((y-x)/864e5)}
+function durTxt(d){if(d==null)return"";const y=Math.floor(d/365),m=Math.floor(d%365/30),dd=d%365%30,p=[];if(y)p.push(y+" ปี");if(m)p.push(m+" เดือน");if(dd||!p.length)p.push(dd+" วัน");return p.join(" ")+(d>=30?` (${d} วัน)`:"")}
+/* ระยะเวลาใช้งานของรายการหนึ่ง: ติดตั้ง → ถอด (ถ้ายังไม่ถอดและสถานะกำลังใช้งาน นับถึงวันนี้) */
+const recDays=r=>r.instDate?durDays(r.instDate,r.faultDate||(r.status==="using"?today():"")):null;
+function dcuInfo(n){
+  const rs=dcuRecs(n),last=rs[rs.length-1];if(!last)return{n,rs,last:null};
+  const rev=rs.slice().reverse(),locR=rev.find(r=>r.loc),base=rev.find(r=>r.instDate);
+  let days=null,live=false;
+  if(base){days=recDays(base);live=!base.faultDate&&base.status==="using"&&last.status==="using"}
+  if(last.status==="using"&&base&&!base.faultDate&&base.status!=="using"){days=durDays(base.instDate,today());live=true}
+  return{n,rs,last,loc:locR?locR.loc:"",inst:base?base.instDate:"",days,live};
+}
+function fillDcu(){
+  const el=$("dcOp");if(!el)return;const cur=el.value,names=PEOPLE.map(p=>p.name);
+  let h='<option value="">-- เลือกผู้ดำเนินการ --</option>'+PEOPLE.map(p=>`<option value="${esc(p.name)}">${esc(p.name)} (${esc(p.id)})</option>`).join("");
+  if(cur&&!names.includes(cur))h+=`<option value="${esc(cur)}">${esc(cur)}</option>`;
+  el.innerHTML=h;el.value=cur||(!dEdit&&ME&&names.includes(ME.name)?ME.name:"");
+  $("dcLocs").innerHTML=[...new Set(DCU.map(r=>r.loc).filter(Boolean))].sort().map(x=>`<option value="${esc(x)}">`).join("");
+  const kn=$("dfNo").value,ks=$("dfSt").value;
+  $("dfNo").innerHTML='<option value="">ทุก DCU</option>'+Array.from({length:DCU_N},(_,i)=>`<option value="${i+1}">DCU No.${i+1}</option>`).join("");$("dfNo").value=kn;
+  $("dfSt").innerHTML='<option value="">ทุกสถานะ</option>'+Object.entries(DCU_ST).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");$("dfSt").value=ks;
+}
+$("dcSt").innerHTML='<option value="">-- เลือกสถานะ --</option>'+Object.entries(DCU_ST).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+const DCF=[["date","dcDate"],["no","dcNo"],["status","dcSt"],["loc","dcLoc"],["instDate","dcInst"],["faultDate","dcFault"],["fault","dcFaultTxt"],["repairDate","dcRepair"],["repairNote","dcRepNote"],["operator","dcOp"],["remark","dcRem"]];
+const dcVals=()=>Object.fromEntries(DCF.map(([k,i])=>[k,$(i).value.trim()]));
+function dcErr(v){
+  if(!v.date)return"กรุณาเลือกวันที่";const n=Number(v.no);if(v.no===""||!Number.isInteger(n)||n<1||n>DCU_N)return"เลข DCU ต้องเป็นจำนวนเต็ม 1-"+DCU_N;
+  if(!v.status)return"กรุณาเลือกสถานะ";if(!v.operator)return"กรุณาเลือกผู้ดำเนินการ";
+  if(v.instDate&&v.faultDate&&v.faultDate<v.instDate)return"วันที่ถอดต้องไม่ก่อนวันที่ติดตั้ง";return"";
+}
+function dcDurUpd(){
+  const v=dcVals(),d=recDays(v);
+  $("dcDur").textContent=d!=null?durTxt(d)+(!v.faultDate&&v.status==="using"?" (ถึงวันนี้)":""):v.instDate?"ยังนับไม่ได้ (ใส่วันที่ถอด หรือเลือกสถานะ กำลังใช้งาน)":"- (ใส่วันที่ติดตั้ง)";
+}
+function dcHint(){
+  const n=+$("dcNo").value,el=$("dcHint");if(!Number.isInteger(n)||n<1||n>DCU_N){el.textContent="";return}
+  const i=dcuInfo(n);el.innerHTML=i.last?`DCU No.${n} ล่าสุด: ${dcTag(i.last.status)} ${i.loc?" · จุดที่ใช้งาน "+esc(i.loc):""} · บันทึกเมื่อ ${fmtDate(i.last.date)}`:`DCU No.${n} ยังไม่เคยมีการบันทึก`;
+}
+function resetD(keepDate){
+  dEdit=null;dVer=null;dph.reset();const d=keepDate?$("dcDate").value:today();
+  DCF.forEach(([k,i])=>{$(i).value=""});$("dcDate").value=d;fillDcu();
+  $("dfTitle").textContent="บันทึกข้อมูล DCU";$("dcancel").style.display="none";dcDurUpd();dcHint();
+}
+function editD(id){
+  const r=DCU.find(d=>d.id===id);if(!r)return;dEdit=id;dVer=r.version;
+  DCF.forEach(([k,i])=>{if(i!=="dcOp")$(i).value=r[k]||""});fillDcu();$("dcOp").value=r.operator||"";
+  dph.keep=String(r.photos||"").split(",").filter(Boolean);dph.add=[];dph.render();
+  $("dfTitle").textContent="แก้ไขข้อมูล DCU";$("dcancel").style.display="inline-block";dcDurUpd();dcHint();dsay("");go("dform");
+}
+async function saveD(){
+  if(busy)return;const v=dcVals(),e=dcErr(v);if(e){dsay(e);return}
+  const was=!!dEdit;setBusy(true);dsay("กำลังบันทึก...");
+  try{
+    const out=await doSave("dcu",{...v,id:dEdit},dVer,dph.add,dsay);if(!out)return;
+    if(out.reload){editD(out.reload.id);dsay("โหลดข้อมูลล่าสุดแล้ว");return}
+    const r=out.rec;upsert("dcu",r);fillDcu();
+    if(was){resetD();dsay(out.noChange?"ไม่มีการเปลี่ยนแปลง":`แก้ไขแล้ว (เก็บประวัติ ${out.changes} รายการ)`);go("ddata")}
+    else{resetD(true);dsay(`บันทึกแล้ว: DCU No.${r.no} · ${DCU_ST[r.status]}`)}
+  }catch(x){dsay("บันทึกไม่สำเร็จ: "+(x.message||x))}finally{setBusy(false)}
+}
+$("dsave").onclick=saveD;
+$("dclear").onclick=()=>{resetD();dsay("")};
+$("dcancel").onclick=()=>{resetD();dsay("");go("ddata")};
+$("dcNo").addEventListener("input",()=>{
+  dcHint();if(dEdit)return;const n=+$("dcNo").value;if(!Number.isInteger(n)||n<1||n>DCU_N)return;
+  const i=dcuInfo(n);if(i.last&&i.last.status==="using"){if(!$("dcLoc").value&&i.loc)$("dcLoc").value=i.loc;if(!$("dcInst").value&&i.inst)$("dcInst").value=i.inst;dcDurUpd()}
+});
+$("dcBox").addEventListener("input",dcDurUpd);$("dcBox").addEventListener("change",dcDurUpd);
+
+/* หน้าประวัติ DCU */
+function renderDcu(){
+  const fn=+$("dfNo").value||0,fs=$("dfSt").value;
+  const list=DCU.filter(r=>(!fn||+r.no===fn)&&(!fs||r.status===fs)).sort((a,b)=>+a.no-+b.no||dcuSort(b,a));
+  const sum=$("dSum");
+  if(fn){const i=dcuInfo(fn);sum.innerHTML=i.last?`<div class="dsum"><div><small>DCU No.${fn} ตอนนี้</small>${dcTag(i.last.status)}</div><div><small>จุดที่ใช้งาน</small><b>${esc(i.loc)||"-"}</b></div><div><small>${i.live?"ใช้งานมาแล้ว":"ระยะเวลาใช้งานครั้งล่าสุด"}</small><b>${i.days!=null?durTxt(i.days):"-"}</b></div><div><small>จำนวนบันทึก</small><b>${i.rs.length} ครั้ง</b></div></div>`:`<p class="mu">DCU No.${fn} ยังไม่มีข้อมูล</p>`}else sum.innerHTML="";
+  $("drows").innerHTML=list.length?list.map(r=>{const d=recDays(r);return `<tr class="mrow" data-id="${r.id}"><td data-l="วันที่">${fmtDate(r.date)}</td><td class="keep" data-l="DCU"><b>DCU No.${esc(r.no)}</b></td><td data-l="สถานะ">${dcTag(r.status)}</td><td data-l="จุดที่ใช้งาน">${esc(r.loc)}</td><td data-l="ระยะเวลาใช้งาน">${d!=null?durTxt(d):""}</td><td data-l="ผู้ดำเนินการ">${esc(r.operator)}</td><td class="act"><button class="btn sm" data-m="${r.id}">รายละเอียด</button></td></tr>`}).join("")
+    :`<tr><td colspan="7" class="empty">${DCU.length?"ไม่พบรายการที่ตรงกับตัวกรอง":"ยังไม่มีข้อมูล ไปที่เมนู DCU › กรอกข้อมูล เพื่อเพิ่มรายการ"}</td></tr>`;
+  $("dcount").textContent=`แสดง ${list.length} จาก ${DCU.length} รายการ`;
+}
+$("dfNo").onchange=$("dfSt").onchange=renderDcu;
+$("dfClear").onclick=()=>{$("dfNo").value="";$("dfSt").value="";renderDcu()};
+$("dCsv").onclick=()=>{const fn=+$("dfNo").value||0,fs=$("dfSt").value;
+  csv(["วันที่","DCU No.","สถานะ","จุดที่ใช้งาน","วันที่ติดตั้ง","วันที่ถอด","อาการเสีย","วันที่ส่งซ่อม","รายละเอียดการส่งซ่อม","ระยะเวลาใช้งาน (วัน)","ผู้ดำเนินการ","Remark","จำนวนรูป","User"],
+   DCU.filter(r=>(!fn||+r.no===fn)&&(!fs||r.status===fs)).sort((a,b)=>+a.no-+b.no||dcuSort(a,b)).map(r=>[fmtDate(r.date),r.no,DCU_ST[r.status]||r.status,r.loc,fmtDate(r.instDate),fmtDate(r.faultDate),r.fault,fmtDate(r.repairDate),r.repairNote,recDays(r)??"",r.operator,r.remark,npc(r),r.user]),`dcu_${today()}.csv`)};
+$("drows").onclick=e=>{const t=e.target.closest("button"),tr=e.target.closest("tr[data-id]");const id=t&&t.dataset.m||(!t&&tr&&tr.dataset.id);if(id)dcRec(id)};
+
+/* popup: รายละเอียดของรายการ (แท็บข้อมูล/ประวัติแก้ไข) และภาพรวมของ DCU แต่ละตัวจากหน้า Home */
+const dkv=(k,v)=>`<div class="kv2"><span>${k}</span><b>${v||"-"}</b></div>`;
+function dcShow(){if(!$("dcDlg").open)$("dcDlg").showModal()}
+function dcRec(id,tab){
+  const r=DCU.find(x=>x.id===id);if(!r)return;DCM={t:"rec",id};
+  $("dcT").textContent="DCU No."+r.no;$("dcS").innerHTML=`${dcTag(r.status)}<span class="mu">บันทึกเมื่อ ${fmtDate(r.date)}</span>`;
+  $("dcTabs").style.display="flex";
+  $("dcFoot").innerHTML='<button class="btn" data-a="edit" type="button">แก้ไข</button><button class="btn dg" data-a="del" type="button">ลบ</button>';
+  dcShow();dcTab(tab||"info");
+}
+async function dcTab(t){
+  if(!DCM||DCM.t!=="rec")return;const r=DCU.find(x=>x.id===DCM.id);if(!r)return;
+  $("dcTabInfo").classList.toggle("on",t==="info");$("dcTabHist").classList.toggle("on",t==="hist");const box=$("dcBody");
+  if(t==="hist"){
+    box.innerHTML='<p class="mu">กำลังโหลดประวัติ...</p>';
+    try{const h=await call("api_history","dcu",r.id);if(!DCM||DCM.id!==r.id)return;
+      box.innerHTML=h.map(x=>`<div class="hi"><b>${esc(x.act)}</b><small>${fmtTs(x.ts)}${x.u?" โดย "+esc(x.u):""}</small>${x.ch&&x.ch.length?"<ul>"+x.ch.map(c=>`<li>${esc(LBL[c.k]||c.k)}: ${esc(hv(c.k,c.a))} → ${esc(hv(c.k,c.b))}</li>`).join("")+"</ul>":""}</div>`).join("")||"ไม่มีประวัติ"}
+    catch(e){box.textContent="โหลดประวัติไม่สำเร็จ: "+(e.message||e)}
+    return;
+  }
+  const d=recDays(r);
+  box.innerHTML=`<div class="kvg">${dkv("วันที่บันทึก",fmtDate(r.date))}${dkv("สถานะ",DCU_ST[r.status])}${dkv("จุดที่ใช้งาน",esc(r.loc))}${dkv("ระยะเวลาที่ใช้งาน",d!=null?durTxt(d)+(!r.faultDate&&r.status==="using"?" (ถึงวันนี้)":""):"")}${dkv("ผู้ดำเนินการ",esc(r.operator))}</div>
+   <h4 class="mdh">การติดตั้ง</h4><div class="kvg">${dkv("วันที่ติดตั้ง",fmtDate(r.instDate))}</div>
+   <h4 class="mdh">ตอนถอด</h4><div class="kvg">${dkv("วันที่ถอด",fmtDate(r.faultDate))}</div><p style="margin:10px 0 0;white-space:pre-wrap"><span class="mu" style="font-size:12.5px">อาการเสีย</span><br>${esc(r.fault)||"-"}</p>
+   <h4 class="mdh">การส่งซ่อม</h4><div class="kvg">${dkv("วันที่ส่งซ่อม",fmtDate(r.repairDate))}${dkv("รายละเอียด",esc(r.repairNote))}</div>
+   <h4 class="mdh">Remark</h4><p style="margin:0;white-space:pre-wrap">${esc(r.remark)||"-"}</p>
+   <p class="mu" style="margin:14px 0 0;font-size:12.5px">บันทึกโดย ${esc(r.user)||"-"} · อัปเดตล่าสุด ${fmtTs(r.updatedAt||r.createdAt||Date.now())}</p><div class="gal" id="dcGal"></div>`;
+  const ids=String(r.photos||"").split(",").filter(Boolean);
+  if(ids.length){const g=$("dcGal");g.innerHTML='<div class="cnt">กำลังโหลดรูป...</div>';let h="";
+    for(const p of ids){try{if(!PC[p]||PC[p]==="…")PC[p]=await call("api_photo",p);h+=`<img src="${PC[p]}" alt="รูป DCU No.${esc(r.no)}">`}catch(e){h+='<div class="cnt">โหลดรูปไม่สำเร็จ</div>'}}
+    if(DCM&&DCM.id===r.id)g.innerHTML=h}
+}
+function dcUnit(n){
+  const i=dcuInfo(n);DCM={t:"unit",n};
+  $("dcT").textContent="DCU No."+n;$("dcS").innerHTML=i.last?`${dcTag(i.last.status)}<span class="mu">อัปเดตล่าสุด ${fmtDate(i.last.date)}</span>`:'<span class="mu">ยังไม่มีข้อมูล</span>';
+  $("dcTabs").style.display="none";
+  $("dcFoot").innerHTML='<button class="btn" data-a="new" type="button">＋ บันทึกใหม่ของ DCU นี้</button><button class="btn gh" data-a="all" type="button">ดูประวัติในหน้าประวัติ</button>';
+  $("dcBody").innerHTML=i.last?`<div class="kvg">${dkv("จุดที่ใช้งาน",esc(i.loc))}${dkv("วันที่ติดตั้ง",fmtDate(i.inst))}${dkv(i.live?"ใช้งานมาแล้ว":"ระยะเวลาใช้งานครั้งล่าสุด",i.days!=null?durTxt(i.days):"")}${dkv("จำนวนบันทึก",i.rs.length+" ครั้ง")}</div>
+   <h4 class="mdh">ไทม์ไลน์ (ล่าสุดอยู่บนสุด)</h4>`+i.rs.slice().reverse().map(r=>`<div class="tl" data-id="${r.id}" role="button" tabindex="0"><div class="tld">${fmtDate(r.date)}</div><div class="tlb">${dcTag(r.status)}<span class="mu">${[r.loc,r.fault&&"อาการ: "+r.fault,r.repairDate&&"ส่งซ่อม "+fmtDate(r.repairDate),r.operator].filter(Boolean).map(esc).join(" · ")}</span></div></div>`).join(""):'<p class="mu">ยังไม่มีบันทึกของ DCU ตัวนี้ กด "บันทึกใหม่" เพื่อเริ่มเก็บข้อมูล</p>';
+  dcShow();
+}
+$("dcX").onclick=()=>$("dcDlg").close();
+$("dcDlg").addEventListener("click",e=>{if(e.target===$("dcDlg"))$("dcDlg").close()});
+$("dcDlg").addEventListener("close",()=>{DCM=null});
+$("dcTabInfo").onclick=()=>dcTab("info");$("dcTabHist").onclick=()=>dcTab("hist");
+$("dcBody").onclick=e=>{const t=e.target.closest(".tl");if(t&&DCM&&DCM.t==="unit")dcRec(t.dataset.id)};
+$("dcBody").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const t=e.target.closest(".tl");if(t&&DCM&&DCM.t==="unit"){e.preventDefault();dcRec(t.dataset.id)}}};
+$("dcFoot").onclick=e=>{const b=e.target.closest("button");if(!b||!DCM)return;const a=b.dataset.a,m=DCM;
+  if(a==="edit"){$("dcDlg").close();editD(m.id)}
+  else if(a==="del"){$("dcDlg").close();delRec("dcu",m.id)}
+  else if(a==="new"){$("dcDlg").close();resetD();$("dcNo").value=m.n;$("dcNo").dispatchEvent(new Event("input"));dsay("");go("dform")}
+  else if(a==="all"){$("dcDlg").close();$("dfNo").value=m.n;$("dfSt").value="";go("ddata")}};
+
+/* แดชบอร์ด DCU บนหน้า Home: สถานะล่าสุดของแต่ละตัว เรียง 1-24 */
+function renderDcuHome(){
+  const infos=Array.from({length:DCU_N},(_,i)=>dcuInfo(i+1)),cnt={};let none=0;
+  infos.forEach(i=>{if(i.last)cnt[i.last.status]=(cnt[i.last.status]||0)+1;else none++});
+  const lg=`<div class="lg2">${Object.entries(DCU_ST).map(([k,v])=>`<span class="s-${k}"><i></i>${v} <b>${cnt[k]||0}</b></span>`).join("")}<span class="s-none"><i></i>ยังไม่มีข้อมูล <b>${none}</b></span></div>`;
+  $("dcHome").innerHTML=lg+`<div class="dcg">${infos.map(i=>{
+    const st=i.last?i.last.status:"none",dur=i.last&&i.days!=null?(i.live?"ใช้งานมา ":"ใช้งานครั้งล่าสุด ")+durTxt(i.days).replace(/ \(.*\)$/,""):"";
+    return `<button type="button" class="dct s-${st}" data-n="${i.n}" aria-label="DCU No.${i.n}"><b>DCU No.${i.n}</b>${i.last?`<span class="dcs s-${st}">${DCU_ST[st]}</span><small>${i.loc?esc(i.loc):"ไม่ระบุจุดที่ใช้งาน"}</small>${dur?`<small class="d">${esc(dur)}</small>`:""}`:`<small>ยังไม่มีข้อมูล</small>`}</button>`}).join("")}</div>`;
+  $("dcHome").onclick=e=>{const b=e.target.closest(".dct");if(b)dcUnit(+b.dataset.n)};
+}
+$("dcMore").onclick=()=>{$("dfNo").value="";$("dfSt").value="";go("ddata")};
+
 /* ---- เข้าสู่ระบบ / สมัครสมาชิก ---- */
 function applyAuth(){document.body.classList.toggle("out",!TOKEN);if(TOKEN)route();else $("lid").focus()}
 function logout(m){
   TOKEN="";ME=null;try{sessionStorage.removeItem("oh_t");sessionStorage.removeItem("oh_me")}catch(x){}
-  clearInterval(poll);M=[];P=[];CB=[];resetForm();resetP();resetC();say("");$("lid").value="";$("lpw").value="";PAGE="home";applyAuth();$("lerr").textContent=m||"";
+  clearInterval(poll);M=[];P=[];CB=[];DCU=[];resetForm();resetP();resetC();resetD();say("");$("lid").value="";$("lpw").value="";PAGE="home";applyAuth();$("lerr").textContent=m||"";
 }
 async function startSession(r){
   TOKEN=r.token;try{sessionStorage.setItem("oh_t",TOKEN)}catch(x){}setMe(r.me);
-  ["lpw","rpw","rpw2"].forEach(i=>$(i).value="");$("lerr").textContent="";PAGE="home";resetForm();resetP();resetC();applyAuth();
+  ["lpw","rpw","rpw2"].forEach(i=>$(i).value="");$("lerr").textContent="";PAGE="home";resetForm();resetP();resetC();resetD();applyAuth();
   try{await refresh()}catch(e){say("โหลดข้อมูลไม่สำเร็จ: "+(e.message||e))}
   clearInterval(poll);poll=setInterval(checkRev,SYNC_MS);
 }
@@ -918,7 +1084,7 @@ function dateField(inp){
   });
   txt.addEventListener("blur",()=>{if(txt.value&&!d0.get.call(inp)){txt.classList.add("bad")}else txt.classList.remove("bad")});
 }
-["date","pdate","cdate"].forEach(k=>{const el=$(k);if(el)dateField(el)});
-fillSelects();fillCb();fillLists();resetForm();resetP();resetC();setMe(ME);applyAuth();
+["date","pdate","cdate","dcDate","dcInst","dcFault","dcRepair"].forEach(k=>{const el=$(k);if(el)dateField(el)});
+fillSelects();fillCb();fillLists();resetForm();resetP();resetC();resetD();setMe(ME);applyAuth();
 if(!CFG)showSetup();
 if(TOKEN){refresh().then(()=>{poll=setInterval(checkRev,SYNC_MS)}).catch(()=>{})}
