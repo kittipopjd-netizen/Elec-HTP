@@ -1,15 +1,15 @@
-const APP_VER="18";
+const APP_VER="20";
 /* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
 (function(){
   const m=document.querySelector('meta[name="app-version"]'),iv=m?m.content:"เก่า";
-  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")||!document.getElementById("cbDlg")){
+  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")||!document.getElementById("cbDlg")||!document.getElementById("mdDlg")){
     document.body.style.cssText="display:block;background:#0e1116;color:#e8ebf0;padding:28px;font:16px/1.7 sans-serif";
     document.body.innerHTML='<h2>ไฟล์ของระบบไม่ตรงกัน</h2><p>index.html = เวอร์ชัน <b>'+iv+'</b> แต่ main.js = เวอร์ชัน <b>'+APP_VER+'</b></p><p>วิธีแก้: อัปโหลด <b>index.html</b>, <b>main.js</b> และ <b>sw.js</b> ที่ได้ล่าสุดขึ้น repo ให้ครบทั้ง 3 ไฟล์ (Add file → Upload files) รอ 1-2 นาที แล้วกด Ctrl+Shift+R</p><p style="color:#8b93a1">ข้อมูลที่บันทึกไว้ไม่ได้หายไปไหน เก็บอยู่ใน Gist ตามเดิม</p>';
     throw new Error("index.html / main.js version mismatch");
   }
   const v=document.getElementById("ver");if(v)v.textContent="เวอร์ชัน "+APP_VER;
   /* ลบตัวอักษรแปลกปลอมที่อาจหลุดอยู่นอกแท็กใน index.html (เช่น พิมพ์ตัวอักษรเกินตอนแก้ไฟล์) */
-  const ok="#auth,#side,.main,#dlg,#cbDlg,#sticker,script,style,noscript,link,meta";
+  const ok="#auth,#side,.main,#dlg,#cbDlg,#mdDlg,#sticker,script,style,noscript,link,meta";
   document.querySelectorAll("body,html,#side,.main,#auth").forEach(el=>[...el.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim())n.remove()}));
   [...document.body.children].forEach(el=>{if(!el.matches(ok)&&!el.children.length&&el.textContent.trim().length<=2)el.remove()});
 })();
@@ -551,19 +551,13 @@ function renderMotors(){
   $("hpNote").textContent=`(รวม ${base.length} ตัว · กดที่ Hp เพื่อกรอง)`;
   $("hpChips").innerHTML=keys.length?keys.map(k=>`<button class="chip${cur===k?" on":""}" data-hp="${k==="-"?"":k}" ${k==="-"?"disabled":""}><b>${m[k]}</b><span>ตัว</span><small>${k==="-"?"ไม่ระบุ Hp":k+" Hp"}</small></button>`).join(""):'<span class="cnt">ยังไม่มีข้อมูล</span>';
   const list=M.filter(r=>match(r)).sort((a,b)=>num(b.mt)-num(a.mt));
-  $("rows").innerHTML=list.length?list.map(r=>{const np=String(r.photos||"").split(",").filter(Boolean).length;return `<tr class="${r.status==="scrap"?"dead":""}">
+  $("rows").innerHTML=list.length?list.map(r=>`<tr class="mrow${r.status==="scrap"?" dead":""}" data-id="${r.id}">
    <td class="keep" data-l="เลข MT"><b>${r.mt}</b></td><td data-l="วันที่ Overhaul">${fmtDate(r.date)}</td><td class="n" data-l="Hp">${esc(r.hp)}</td><td class="n" data-l="kW">${esc(r.kw)}</td><td class="n" data-l="Pole">${esc(r.pole)}</td><td class="n" data-l="RPM">${esc(r.rpm)}</td>
-   <td data-l="Frame">${esc(r.frame)}</td><td data-l="Mounting" title="${esc(MOUNT_TXT[r.mount]||"")}">${esc(r.mount)}</td><td data-l="Brand">${esc(r.brand)}</td><td data-l="ที่เก็บ">${esc(r.store)}</td>
+   <td data-l="Frame / Mounting" title="${esc(MOUNT_TXT[r.mount]||"")}">${esc([r.frame,r.mount].filter(Boolean).join(" · "))}</td><td data-l="Brand">${esc(r.brand)}</td>
    <td class="keep" data-l="สถานะ"><span class="st ${r.status}">${ST[r.status]||""}</span>${r.usedAt?`<div class="cnt">${esc(r.usedAt)}</div>`:""}</td>
-   <td data-l="Name plate">${PLATE_TXT[r.plate]?`<span class="pl ${r.plate}">${PLATE_TXT[r.plate]}</span>`:""}</td><td class="n" data-l="สภาพภายนอก">${r.cond?esc(r.cond)+" %":""}</td><td class="rm" data-l="Remark">${esc(r.remark)}</td><td class="keep" data-l="User">${esc(r.user)}</td>
-   <td class="act"><button class="btn gh sm" data-e="${r.id}">แก้ไข</button> <button class="btn gh sm" data-p="${r.id}">พิมพ์</button>${INSK.some(k=>r[k])?` <button class="btn gh sm" data-s="${r.id}">ค่า Insulation</button>`:""}${np?` <button class="btn gh sm" data-i="${r.id}">รูป (${np})</button>`:""} <button class="btn gh sm" data-h="${r.id}">ประวัติ</button> <button class="btn dg sm" data-d="${r.id}">ลบ</button></td></tr>`}).join("")
-   :`<tr><td colspan="16" class="empty">${M.length?"ไม่พบรายการที่ตรงกับตัวกรอง":"ยังไม่มีข้อมูล ไปที่เมนู กรอกข้อมูล เพื่อเพิ่มรายการ"}</td></tr>`;
+   <td class="act"><button class="btn sm" data-m="${r.id}">รายละเอียด</button> <button class="btn gh sm" data-p="${r.id}" title="พิมพ์ Sticker" aria-label="พิมพ์ Sticker">🖨</button></td></tr>`).join("")
+   :`<tr><td colspan="10" class="empty">${M.length?"ไม่พบรายการที่ตรงกับตัวกรอง":"ยังไม่มีข้อมูล ไปที่เมนู กรอกข้อมูล เพื่อเพิ่มรายการ"}</td></tr>`;
   $("count").textContent=`แสดง ${list.length} จาก ${M.length} รายการ`;
-}
-function showIns(id){
-  const r=M.find(x=>x.id===id);if(!r)return;$("dlgT").textContent="ผลตรวจสภาพ "+r.mt;
-  const grp=(t,a)=>`<tr><th colspan="2">${t}</th></tr>`+a.map(k=>{const l=INS.find(x=>x[0]===k)[1];return `<tr><td>${l}</td><td class="n"><b>${esc(r[k])||"-"}</b></td></tr>`}).join("");
-  $("dlgB").innerHTML=`<div class="wrap"><table class="tq insx"><tbody>${grp("Insulation test · ต่อกราวด์",["i_ug","i_vg","i_wg"])}${grp("Insulation test · ระหว่างเฟส",["i_uv","i_uw","i_vw"])}${grp("ขดลวด",["i_u12","i_v12","i_w12"])}<tr><th colspan="2">สภาพทั่วไป</th></tr><tr><td>Name plate</td><td class="n"><b>${PLATE_TXT[r.plate]||"-"}</b></td></tr><tr><td>สภาพภายนอกของ Motor</td><td class="n"><b>${r.cond?esc(r.cond)+" %":"-"}</b></td></tr></tbody></table></div>`;$("dlg").showModal();
 }
 async function showPhotos(kind,id){
   const r=L(kind).find(d=>d.id===id);if(!r)return;const nm=kind==="motor"?r.mt:kind==="cb"?r.motor:(r.wo||"แผนงาน");
@@ -572,8 +566,50 @@ async function showPhotos(kind,id){
   for(const p of ids){try{if(!PC[p]||PC[p]==="…")PC[p]=await call("api_photo",p);h+=`<img src="${PC[p]}" alt="รูป ${esc(nm)}">`}catch(e){h+=`<div class="cnt">โหลดรูปไม่สำเร็จ</div>`}}
   $("gal").innerHTML=h||"ไม่มีรูป";
 }
-$("rows").onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
-  if(d.e)editM(d.e);else if(d.p)printSticker(M.find(x=>x.id===d.p));else if(d.i)showPhotos("motor",d.i);else if(d.s)showIns(d.s);else if(d.h)showHist("motor",d.h);else if(d.d)delRec("motor",d.d)};
+/* popup รายละเอียดมอเตอร์ (แท็บข้อมูล / ประวัติการแก้ไข) */
+let MD=null;
+const kv2=(k,v)=>`<div class="kv2"><span>${k}</span><b>${v||"-"}</b></div>`;
+function openMD(id,tab){
+  const r=M.find(x=>x.id===id);if(!r)return;MD=id;
+  $("mdT").textContent=r.mt;
+  $("mdS").innerHTML=`<span class="st ${r.status}">${ST[r.status]||""}</span>${r.usedAt?`<span class="mu">${esc(r.usedAt)}</span>`:""}<span class="mu">Overhaul ${fmtDate(r.date)}</span>`;
+  if(!$("mdDlg").open)$("mdDlg").showModal();
+  mdTab(tab||"info");
+}
+async function mdTab(t){
+  const r=M.find(x=>x.id===MD);if(!r)return;
+  $("mdTabInfo").classList.toggle("on",t==="info");$("mdTabHist").classList.toggle("on",t==="hist");
+  const box=$("mdBody");
+  if(t==="hist"){
+    box.innerHTML='<p class="mu">กำลังโหลดประวัติ...</p>';
+    try{const h=await call("api_history","motor",r.mt);if(MD!==r.id)return;
+      box.innerHTML=h.map(x=>`<div class="hi"><b>${esc(x.act)}</b><small>${fmtTs(x.ts)}${x.u?" โดย "+esc(x.u):""}</small>${x.ch&&x.ch.length?"<ul>"+x.ch.map(c=>`<li>${esc(LBL[c.k]||c.k)}: ${esc(hv(c.k,c.a))} → ${esc(hv(c.k,c.b))}</li>`).join("")+"</ul>":""}</div>`).join("")||"ไม่มีประวัติ"}
+    catch(e){box.textContent="โหลดประวัติไม่สำเร็จ: "+(e.message||e)}
+    return;
+  }
+  const ins=(t,a)=>`<div class="insr"><span>${t}</span>${a.map(k=>`<div><small>${INS.find(x=>x[0]===k)[1]}</small><b>${esc(r[k])||"-"}</b></div>`).join("")}</div>`;
+  const hasIns=INSK.some(k=>r[k]);
+  box.innerHTML=`<div class="kvg">${kv2("Hp",esc(r.hp))}${kv2("kW",esc(r.kw))}${kv2("Pole",esc(r.pole))}${kv2("RPM",esc(r.rpm))}${kv2("Frame",esc(r.frame))}${kv2("Mounting",esc(MOUNT_TXT[r.mount]||r.mount))}${kv2("Brand",esc(r.brand))}${kv2("สถานที่จัดเก็บ",esc(r.store))}</div>
+   <h4 class="mdh">ตรวจสภาพ</h4><div class="kvg">${kv2("Name plate",PLATE_TXT[r.plate]?`<span class="pl ${r.plate}">${PLATE_TXT[r.plate]}</span>`:"")}${kv2("สภาพภายนอกของ Motor",r.cond?esc(r.cond)+" %":"")}</div>
+   ${hasIns?`<h4 class="mdh">Insulation test</h4>${ins("ต่อกราวด์",["i_ug","i_vg","i_wg"])}${ins("ระหว่างเฟส",["i_uv","i_uw","i_vw"])}${ins("ขดลวด",["i_u12","i_v12","i_w12"])}`:'<p class="mu" style="margin:4px 0 0;font-size:13px">ยังไม่มีค่า Insulation test</p>'}
+   <h4 class="mdh">Remark</h4><p style="margin:0;white-space:pre-wrap">${esc(r.remark)||"-"}</p>
+   <p class="mu" style="margin:14px 0 0;font-size:12.5px">บันทึกโดย ${esc(r.user)||"-"} · อัปเดตล่าสุด ${fmtTs(r.updatedAt||r.createdAt||Date.now())}</p>
+   <div class="gal" id="mdGal"></div>`;
+  const ids=String(r.photos||"").split(",").filter(Boolean);
+  if(ids.length){const g=$("mdGal");g.innerHTML='<div class="cnt">กำลังโหลดรูป...</div>';let h="";
+    for(const p of ids){try{if(!PC[p]||PC[p]==="…")PC[p]=await call("api_photo",p);h+=`<img src="${PC[p]}" alt="รูป ${esc(r.mt)}">`}catch(e){h+='<div class="cnt">โหลดรูปไม่สำเร็จ</div>'}}
+    if(MD===r.id)g.innerHTML=h}
+}
+$("mdDlg").addEventListener("close",()=>{MD=null});
+$("mdX").onclick=()=>$("mdDlg").close();
+$("mdDlg").addEventListener("click",e=>{if(e.target===$("mdDlg"))$("mdDlg").close()});
+$("mdTabInfo").onclick=()=>mdTab("info");$("mdTabHist").onclick=()=>mdTab("hist");
+$("mdEdit").onclick=()=>{const id=MD;$("mdDlg").close();if(id)editM(id)};
+$("mdPrint").onclick=()=>{const r=M.find(x=>x.id===MD);if(r)printSticker(r)};
+$("mdDel").onclick=()=>{const id=MD;$("mdDlg").close();if(id)delRec("motor",id)};
+$("rows").onclick=e=>{const t=e.target.closest("button"),d=t&&t.dataset;
+  if(t){if(d.m)openMD(d.m);else if(d.p)printSticker(M.find(x=>x.id===d.p));return}
+  const tr=e.target.closest("tr[data-id]");if(tr)openMD(tr.dataset.id)};
 $("hpChips").onclick=e=>{const c=e.target.closest(".chip");if(!c||c.disabled)return;const h=c.dataset.hp;$("fHp").value=$("fHp").value===h?"":h;renderMotors()};
 ["q","fHp","fBrand","fStore","fStatus"].forEach(i=>$(i).oninput=renderMotors);
 $("reset").onclick=()=>{["q","fHp","fBrand","fStore","fStatus"].forEach(i=>$(i).value="");renderMotors()};
