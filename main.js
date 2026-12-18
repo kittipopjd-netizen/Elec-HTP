@@ -1,4 +1,4 @@
-const APP_VER="21";
+const APP_VER="22";
 /* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
 (function(){
   const m=document.querySelector('meta[name="app-version"]'),iv=m?m.content:"เก่า";
@@ -372,7 +372,7 @@ function barChart(el,vals,aria,unit){
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${aria}">${g}</svg>`;
 }
 /* กราฟแท่งแนวนอน: ค่า Carbon brush ล่าสุดของแต่ละตัว เรียงจากน้อยไปมาก (ใช้ทั้งหน้า Home และหน้าประวัติ) */
-function cbBars(el,sel,onPick){
+function cbBars(el,sel,onPick,tiles){
   const last=m=>CB.filter(r=>r.motor===m).sort((x,y)=>cbSort(y,x))[0];
   const rows=CB_MOTORS.map(m=>{const r=last(m);return{m,r,p:r?Math.max(0,Math.min(100,+r.pct)):null}});
   const have=rows.filter(x=>x.r),none=rows.length-have.length;
@@ -381,10 +381,12 @@ function cbBars(el,sel,onPick){
   const lg=`<div class="lg2"><span class="lv-ok"><i></i>ปกติ ≥${W}% <b>${cnt.ok}</b></span><span class="lv-watch"><i></i>ควรเฝ้าดู ${Lw}–${W-1}% <b>${cnt.watch}</b></span><span class="lv-low"><i></i>ต่ำ &lt;${Lw}% <b>${cnt.low}</b></span>${none?`<span class="lv-none"><i></i>ยังไม่ตรวจ <b>${none}</b></span>`:""}</div>`;
   const row=x=>{const lv=x.r?cbLevel(x.p):"none";
     return `<div class="r lv-${lv}${sel===x.m?" on":""}" data-m="${esc(x.m)}" role="button" tabindex="0"${x.r?` title="${esc(x.m)} · ${x.p}% · ${fmtDate(x.r.date)}${x.r.inspector?" · "+esc(x.r.inspector):""}"`:""}><span class="nm">${esc(x.m)}</span><div class="tr">${x.r?`<i style="width:${Math.max(x.p,1.5)}%"></i>`:"<em>ยังไม่มีข้อมูล</em>"}</div><span class="vl">${x.r?esc(x.r.pct)+"%":"-"}</span></div>`};
-  el.innerHTML=`<div class="cbb">${lg}${rows.map(row).join("")}</div>`;
+  const tile=x=>{const lv=x.r?cbLevel(x.p):"none";
+    return `<button type="button" class="dct cbtl lv-${lv}" data-m="${esc(x.m)}" aria-label="${esc(x.m)}"><b>${esc(x.m)}</b>${x.r?`<span class="dcs lv-${lv}">${LV_TXT[lv]} ${esc(x.r.pct)}%</span><span class="trk"><i style="width:${Math.max(x.p,1.5)}%"></i></span><small>ตรวจล่าสุด ${fmtDate(x.r.date)}</small>`:`<small>ยังไม่มีข้อมูล</small>`}</button>`};
+  el.innerHTML=tiles?`<div class="cbb">${lg}<div class="dcg">${rows.map(tile).join("")}</div></div>`:`<div class="cbb">${lg}${rows.map(row).join("")}</div>`;
   const pick=onPick||cbPick;
-  el.onclick=e=>{const r=e.target.closest(".r[data-m]");if(r)pick(r.dataset.m)};
-  el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const r=e.target.closest(".r[data-m]");if(r){e.preventDefault();pick(r.dataset.m)}}};
+  el.onclick=e=>{const r=e.target.closest(".r[data-m],.cbtl[data-m]");if(r)pick(r.dataset.m)};
+  el.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const r=e.target.closest(".r[data-m],.cbtl[data-m]");if(r){e.preventDefault();pick(r.dataset.m)}}};
 }
 /* popup กราฟประวัติของมอเตอร์แต่ละตัว (หน้า Home) */
 function cbPopup(m){
@@ -427,7 +429,7 @@ function renderHome(){
     .map(([l,v,s])=>`<div><span>${l}</span><b>${v}${s?`<small>${s}</small>`:""}</b></div>`).join("");
   $("hstatus").innerHTML=Object.entries(ST).map(([k,v])=>{const c=cs(k);return `<div><span>${v}</span> <b style="float:right">${c}</b><i><u style="width:${M.length?c/M.length*100:0}%"></u></i></div>`}).join("");
   $("cbHomeSub").textContent=`ตรวจแล้ว ${cbDone}/${CB_MOTORS.length} ตัว`;
-  cbBars($("cbHome"),"",cbPopup);renderDcuHome();
+  cbBars($("cbHome"),"",cbPopup,true);renderDcuHome();
   const by={};M.forEach(r=>{const k=ymOf(r);if(k)by[k]=(by[k]||0)+1});
   let cum=0;const rows=Object.keys(by).sort().map(k=>({k,n:by[k],c:cum+=by[k]})).reverse();
   $("hmonths").innerHTML=rows.map(r=>`<tr><td>${MN[+r.k.slice(5)-1]} ${r.k.slice(0,4)}</td><td class="n" data-l="Overhaul (ตัว)">${r.n}</td><td class="n" data-l="สะสม (ตัว)">${r.c}</td></tr>`).join("")||'<tr><td colspan="3" class="empty">ยังไม่มีข้อมูล</td></tr>';
