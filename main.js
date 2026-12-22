@@ -1,15 +1,15 @@
-const APP_VER="23";
+const APP_VER="26";
 /* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
 (function(){
   const m=document.querySelector('meta[name="app-version"]'),iv=m?m.content:"เก่า";
-  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")||!document.getElementById("cbDlg")||!document.getElementById("mdDlg")||!document.getElementById("dcDlg")){
+  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")||!document.getElementById("cbDlg")||!document.getElementById("mdDlg")||!document.getElementById("dcDlg")||!document.getElementById("pmDlg")){
     document.body.style.cssText="display:block;background:#0e1116;color:#e8ebf0;padding:28px;font:16px/1.7 sans-serif";
     document.body.innerHTML='<h2>ไฟล์ของระบบไม่ตรงกัน</h2><p>index.html = เวอร์ชัน <b>'+iv+'</b> แต่ main.js = เวอร์ชัน <b>'+APP_VER+'</b></p><p>วิธีแก้: อัปโหลด <b>index.html</b>, <b>main.js</b> และ <b>sw.js</b> ที่ได้ล่าสุดขึ้น repo ให้ครบทั้ง 3 ไฟล์ (Add file → Upload files) รอ 1-2 นาที แล้วกด Ctrl+Shift+R</p><p style="color:#8b93a1">ข้อมูลที่บันทึกไว้ไม่ได้หายไปไหน เก็บอยู่ใน Gist ตามเดิม</p>';
     throw new Error("index.html / main.js version mismatch");
   }
   const v=document.getElementById("ver");if(v)v.textContent="เวอร์ชัน "+APP_VER;
   /* ลบตัวอักษรแปลกปลอมที่อาจหลุดอยู่นอกแท็กใน index.html (เช่น พิมพ์ตัวอักษรเกินตอนแก้ไฟล์) */
-  const ok="#auth,#side,.main,#dlg,#cbDlg,#mdDlg,#dcDlg,#sticker,script,style,noscript,link,meta";
+  const ok="#auth,#side,.main,#dlg,#cbDlg,#mdDlg,#dcDlg,#pmDlg,#sticker,script,style,noscript,link,meta";
   document.querySelectorAll("body,html,#side,.main,#auth").forEach(el=>[...el.childNodes].forEach(n=>{if(n.nodeType===3&&n.textContent.trim())n.remove()}));
   [...document.body.children].forEach(el=>{if(!el.matches(ok)&&!el.children.length&&el.textContent.trim().length<=2)el.remove()});
 })();
@@ -23,7 +23,7 @@ const PLATE_TXT={clear:"ชัดเจน",unclear:"ไม่ชัด"};
 const INSK=INS.map(x=>x[0]),EXTRA=[...INSK,"plate","cond"];
 const ST={stock:"ในสต็อก",used:"นำไปใช้งานแล้ว",scrap:"เสียหาย ซ่อมไม่ได้"};
 const DCU_N=24,DCU_ST={using:"กำลังใช้งาน",spare:"ใช้งานได้ Spare part",test:"รอติดตั้งทดสอบการทำงาน",wait:"รอซ่อม",repair:"ส่งซ่อมภายนอก"};
-const LBL={zone:"Zone",sNo:"Number",sItem:"ITEM",sOld:"OLD ITEM",sEquip:"Equipment",sSize:"SIZE",sGrade:"GRADE",sQty:"Quantity",sStore:"Store",sShelf:"Shelf",hide:"ซ่อนรายการ",no:"DCU No.",loc:"จุดที่ใช้งาน",instDate:"วันที่ติดตั้ง",faultDate:"วันที่ถอด",fault:"อาการเสีย",repairDate:"วันที่ส่งซ่อม",repairNote:"รายละเอียดการส่งซ่อม",operator:"ผู้ดำเนินการ",i_ug:"Insulation Phase U-G",i_vg:"Insulation Phase V-G",i_wg:"Insulation Phase W-G",i_uv:"Insulation Phase U-V",i_uw:"Insulation Phase U-W",i_vw:"Insulation Phase V-W",i_u12:"Insulation U1-U2",i_v12:"Insulation V1-V2",i_w12:"Insulation W1-W2",plate:"Name plate",cond:"สภาพภายนอก (%)",date:"วันที่",hp:"Hp",kw:"kW",pole:"Pole",rpm:"RPM",frame:"Frame",mount:"Mounting",brand:"Brand",store:"ที่เก็บ",status:"สถานะ",usedAt:"ใช้งานที่",remark:"Remark",photos:"รูปภาพ",wo:"Work Order",desc:"Description work",people:"ผู้ปฏิบัติงาน",motor:"DC Motor",pct:"ความยาวที่เหลือ (%)",inspector:"ผู้ตรวจเช็ค"};
+const LBL={name:"ชื่องาน PM",kw:"คำที่ใช้ค้นหา",zone:"Zone",sNo:"Number",sItem:"ITEM",sOld:"OLD ITEM",sEquip:"Equipment",sSize:"SIZE",sGrade:"GRADE",sQty:"Quantity",sStore:"Store",sShelf:"Shelf",hide:"ซ่อนรายการ",no:"DCU No.",loc:"จุดที่ใช้งาน",instDate:"วันที่ติดตั้ง",faultDate:"วันที่ถอด",fault:"อาการเสีย",repairDate:"วันที่ส่งซ่อม",repairNote:"รายละเอียดการส่งซ่อม",operator:"ผู้ดำเนินการ",i_ug:"Insulation Phase U-G",i_vg:"Insulation Phase V-G",i_wg:"Insulation Phase W-G",i_uv:"Insulation Phase U-V",i_uw:"Insulation Phase U-W",i_vw:"Insulation Phase V-W",i_u12:"Insulation U1-U2",i_v12:"Insulation V1-V2",i_w12:"Insulation W1-W2",plate:"Name plate",cond:"สภาพภายนอก (%)",date:"วันที่",hp:"Hp",kw:"kW",pole:"Pole",rpm:"RPM",frame:"Frame",mount:"Mounting",brand:"Brand",store:"ที่เก็บ",status:"สถานะ",usedAt:"ใช้งานที่",remark:"Remark",photos:"รูปภาพ",wo:"Work Order",desc:"Description work",people:"ผู้ปฏิบัติงาน",motor:"DC Motor",pct:"ความยาวที่เหลือ (%)",inspector:"ผู้ตรวจเช็ค"};
 // รายชื่อ DC Motor ในเมนู Inspection Carbon Brush (แก้ไข/เพิ่มชื่อได้ที่นี่)
 const CB_PM=["FAN PUMP","WIRE DRIVE","SUCTION CR.","DANDY ROOL","SUCTION PICK-UP","2 RD PRESS","1ST DRYER #1","2ND DRYER #2","3RD DRYER #3","SIZEPRESS BTM","SIZEPRESS TOP","4TH DRYER #4","5TH DRYER #5","CALENDER","POPE RELL","WINDER DRUM#1","WINDER DRUM#2"];
 const CB_ZONES=[{k:"pm",n:"PM",motors:CB_PM},{k:"cz8",n:"CZ#8",motors:["CASE PACKER MACHINE"]},{k:"pas",n:"Pasaban",motors:["CUTTING 1 OPERATION BOTTOM","CUTTING 2 OPERATION TOP","PULL ROLL","SLOW BELT","FAST BELT"]}];
@@ -52,15 +52,21 @@ function fmtTs(t){const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMon
 function addM(ym,n){const[y,m]=ym.split("-").map(Number),d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`}
 function dayLbl(ds){const[y,m,d]=ds.split("-").map(Number);return WD[new Date(y,m-1,d).getDay()]+" "+fmtDate(ds)}
 
-let M=[],P=[],CB=[],DCU=[],CSZ=[],PEOPLE=[],REV="",ME=null,TOKEN="",PAGE="home",busy=false,poll=null;
+let M=[],P=[],CB=[],DCU=[],CSZ=[],PMJ=[],PEOPLE=[],REV="",ME=null,TOKEN="",PAGE="home",busy=false,poll=null;
 let mEdit=null,mVer=null,pEdit=null,pVer=null,cEdit=null,cVer=null,last=null,PM=today().slice(0,7),HY=+today().slice(0,4);
 const PC={};
 let S=(()=>{try{return Object.assign({w:70,h:40},JSON.parse(localStorage.getItem(SK)))}catch(e){return{w:70,h:40}}})();
 try{TOKEN=sessionStorage.getItem("oh_t")||"";ME=JSON.parse(sessionStorage.getItem("oh_me")||"null")}catch(e){}
 
 /* ===== ฐานข้อมูล: GitHub Gist (ไฟล์ JSON) ===== */
-let CFG=null;try{CFG=JSON.parse(localStorage.getItem("oh_cfg")||"null")}catch(e){}
-(function(){const m=/#setup=([^&]+)/.exec(location.hash);if(!m)return;
+/* ถ้าตั้ง URL ของ Cloudflare Worker ไว้ที่นี่ (หรือเปิดลิงก์ที่ลงท้ายด้วย #api=URL ครั้งเดียว) แอปจะใช้ Worker แทนการถือ GitHub Token ในเบราว์เซอร์ */
+const WORKER_URL="https://elechtp.kittipopjd.workers.dev";
+let API_URL=WORKER_URL;
+(function(){const m=/#api=([^&]+)/.exec(location.hash);try{if(m){const u=decodeURIComponent(m[1]);if(/^https:\/\/[^\s]+$/.test(u))localStorage.setItem("oh_api",u.replace(/\/+$/,""));try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
+  if(!API_URL)API_URL=localStorage.getItem("oh_api")||""}catch(e){}})();
+const WM=!!API_URL;
+let CFG=null;try{if(!WM)CFG=JSON.parse(localStorage.getItem("oh_cfg")||"null");else localStorage.removeItem("oh_cfg")}catch(e){}
+(function(){const m=/#setup=([^&]+)/.exec(location.hash);if(!m||WM)return;
   try{const o=JSON.parse(atob(decodeURIComponent(m[1])));if(o.g&&o.t){CFG={gist:o.g,token:o.t};localStorage.setItem("oh_cfg",JSON.stringify(CFG))}}catch(e){}
   try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}})();
 const fmtMt=n=>"MT-"+String(n).padStart(4,"0");
@@ -109,7 +115,7 @@ async function readState(sha){
   for(const [n,x] of Object.entries(g.files))f[n]=x.truncated?await (await fetch(x.raw_url)).text():x.content;
   const ver=g.history[0].version;
   return{ver,expect:ver,raw:f,motors:J(f["motors.json"],[]),plans:J(f["plans.json"],[]),users:J(f["users.json"],{}),meta:J(f["meta.json"],{counter:0}),
-    hm:J(f["hist_motor.json"],[]),hp:J(f["hist_plan.json"],[]),cb:J(f["cb.json"],[]),hc:J(f["hist_cb.json"],[]),dcu:J(f["dcu.json"],[]),hd:J(f["hist_dcu.json"],[]),csz:J(f["csz.json"],[]),hz:J(f["hist_csz.json"],[]),allowed:lines(f["allowed.txt"]),reset:lines(f["reset.txt"])};
+    hm:J(f["hist_motor.json"],[]),hp:J(f["hist_plan.json"],[]),cb:J(f["cb.json"],[]),hc:J(f["hist_cb.json"],[]),dcu:J(f["dcu.json"],[]),hd:J(f["hist_dcu.json"],[]),csz:J(f["csz.json"],[]),hz:J(f["hist_csz.json"],[]),pmj:J(f["pmj.json"],[]),hpj:J(f["hist_pmj.json"],[]),allowed:lines(f["allowed.txt"]),reset:lines(f["reset.txt"])};
 }
 async function headVer(){return (await gh(`/gists/${CFG.gist}/commits?per_page=1`))[0].version}
 /* เขียนแบบ optimistic: ถ้ามีคนบันทึกแทรกระหว่างอ่านกับเขียน (ตรวจจาก commit ก่อนหน้า) จะคำนวณใหม่บนข้อมูลล่าสุดแล้วเขียนซ้ำ */
@@ -128,11 +134,12 @@ const TBL={motor:{key:"motors",file:"motors.json",hkey:"hm",hfile:"hist_motor.js
   plan:{key:"plans",file:"plans.json",hkey:"hp",hfile:"hist_plan.json",ref:"id",fields:["date","wo","desc","people","remark","photos"]},
   cb:{key:"cb",file:"cb.json",hkey:"hc",hfile:"hist_cb.json",ref:"id",fields:["date","motor","pct","inspector","remark","photos"]},
   dcu:{key:"dcu",file:"dcu.json",hkey:"hd",hfile:"hist_dcu.json",ref:"id",fields:["date","no","status","loc","instDate","faultDate","fault","repairDate","repairNote","operator","remark","photos"]},
-  csz:{key:"csz",file:"csz.json",hkey:"hz",hfile:"hist_csz.json",ref:"id",fields:["zone",...SZF,"seed","hide"]}};
+  csz:{key:"csz",file:"csz.json",hkey:"hz",hfile:"hist_csz.json",ref:"id",fields:["zone",...SZF,"seed","hide"]},
+  pmj:{key:"pmj",file:"pmj.json",hkey:"hpj",hfile:"hist_pmj.json",ref:"id",fields:["name","kw"]}};
 const need=(st,uid)=>{if(!st.allowed.includes(uid)||!st.users[uid])throw new Error("UNAUTHORIZED")};
 const initFiles=a=>({"allowed.txt":{content:"# รายชื่อรหัสพนักงานที่อนุญาตให้ใช้ระบบ (หนึ่งรหัสต่อบรรทัด) เพิ่ม/ลบได้ที่ไฟล์นี้\n"+a+"\n"},
   "reset.txt":{content:"# ใส่รหัสพนักงานที่ต้องการรีเซ็ตรหัสผ่านไว้ที่นี่ (หนึ่งรหัสต่อบรรทัด) คนนั้นจะสมัครตั้งรหัสใหม่ได้\n"},
-  "users.json":{content:"{}"},"meta.json":{content:'{"counter":0}'},"motors.json":{content:"[]"},"plans.json":{content:"[]"},"hist_motor.json":{content:"[]"},"hist_plan.json":{content:"[]"},"cb.json":{content:"[]"},"hist_cb.json":{content:"[]"},"dcu.json":{content:"[]"},"hist_dcu.json":{content:"[]"},"csz.json":{content:"[]"},"hist_csz.json":{content:"[]"}});
+  "users.json":{content:"{}"},"meta.json":{content:'{"counter":0}'},"motors.json":{content:"[]"},"plans.json":{content:"[]"},"hist_motor.json":{content:"[]"},"hist_plan.json":{content:"[]"},"cb.json":{content:"[]"},"hist_cb.json":{content:"[]"},"dcu.json":{content:"[]"},"hist_dcu.json":{content:"[]"},"csz.json":{content:"[]"},"hist_csz.json":{content:"[]"},"pmj.json":{content:"[]"},"hist_pmj.json":{content:"[]"}});
 function lockInfo(){try{return JSON.parse(localStorage.getItem("oh_f")||"{}")}catch(e){return{}}}
 function locked(id){const x=lockInfo()[id];return !!x&&x.n>=5&&x.u>Date.now()}
 function noteFail(id){const o=lockInfo(),now=Date.now(),x=o[id]&&o[id].u>now?o[id]:{n:0,u:now+6e5};x.n++;o[id]=x;try{localStorage.setItem("oh_f",JSON.stringify(o))}catch(e){}}
@@ -180,7 +187,7 @@ async function api_change_password(id,oldPw,newPw){
 async function api_rev(uid){return headVer()}
 async function api_list(uid){
   const st=await readState();need(st,uid);
-  return{motors:st.motors,plans:st.plans,cb:st.cb,dcu:st.dcu,csz:st.csz,rev:st.ver,me:{id:uid,name:st.users[uid].name||uid},
+  return{motors:st.motors,plans:st.plans,cb:st.cb,dcu:st.dcu,csz:st.csz,pmj:st.pmj,rev:st.ver,me:{id:uid,name:st.users[uid].name||uid},
     people:Object.entries(st.users).filter(([i,u])=>st.allowed.includes(i)&&u.name).map(([i,u])=>({id:i,name:u.name}))};
 }
 async function api_history(uid,kind,ref){
@@ -209,7 +216,8 @@ function saveOp(st,T,kind,uid,rec,expVer,refs){
   need(st,uid);
   const list=st[T.key],hist=st[T.hkey],now=Date.now(),clean={};
   T.fields.forEach(k=>clean[k]=String(rec[k]==null?"":rec[k]).trim());
-  if(kind!=="csz"&&!clean.date)throw new Error("กรุณาระบุวันที่");
+  if(kind!=="csz"&&kind!=="pmj"&&!clean.date)throw new Error("กรุณาระบุวันที่");
+  if(kind==="pmj"){if(!clean.name)throw new Error("กรุณากรอกชื่องาน PM");if(!clean.kw)throw new Error("กรุณากรอกคำที่ใช้ค้นหา");clean.name=clean.name.slice(0,80);clean.kw=clean.kw.slice(0,200)}
   if(kind==="csz"){if(!CB_ZN[clean.zone])throw new Error("กรุณาเลือก Zone");if(!clean.sEquip)throw new Error("กรุณากรอกชื่อ Equipment");
     SZF.forEach(k=>{clean[k]=clean[k].slice(0,80)});clean.hide=clean.hide==="1"?"1":"";clean.seed=clean.seed.slice(0,12)}
   if(kind==="motor"){INSK.forEach(k=>{clean[k]=clean[k].slice(0,16)});
@@ -292,17 +300,33 @@ async function api_save_many(uid,kind,items){
   }catch(e){for(const r of refs){try{await dropPhotos(r)}catch(x){}}throw e}
 }
 const API={api_save_many,api_login,api_register,api_change_password,api_list,api_rev,api_save,api_delete,api_history,api_photo,api_import};
+async function wpost(fn,args,tok){
+  let r;
+  try{r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json",...(tok?{Authorization:"Bearer "+tok}:{})},body:JSON.stringify({fn,args})})}
+  catch(e){throw new Error("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต")}
+  const j=await r.json().catch(()=>null);
+  if(!j)throw new Error("เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (HTTP "+r.status+")");
+  if(!j.ok)throw new Error(j.error||"เกิดข้อผิดพลาด");
+  return j.data;
+}
+/* โหมด Worker: รหัสผ่านถูกแฮชในเบราว์เซอร์ก่อนส่ง (ไม่ส่งรหัสผ่านจริง) แล้วเซิร์ฟเวอร์ออก session ให้ */
+async function wapi(fn,a){
+  if(fn==="api_login"){const id=cleanId(a[0]),sl=await wpost("api_salt",[id]);return wpost("api_login",[id,await pbk(String(a[1]||""),sl.salt)])}
+  if(fn==="api_register"){const salt=uuid(),pw=String(a[2]||"");return wpost("api_register",[a[3]||"",a[0],cleanId(a[1]),salt,await pbk(pw,salt)])}
+  if(fn==="api_change_password"){const id=cleanId(a[0]),sl=await wpost("api_salt",[id]),salt=uuid();return wpost("api_change_password",[id,await pbk(String(a[1]||""),sl.salt),salt,await pbk(String(a[2]||""),salt)])}
+  return wpost(fn,a.slice(1),a[0]);
+}
 async function api(fn,...a){
-  try{return await API[fn](...a)}
+  try{return WM?await wapi(fn,a):await API[fn](...a)}
   catch(e){if(e&&e.message==="UNAUTHORIZED")logout("สิทธิ์การเข้าใช้งานถูกเปลี่ยน กรุณาเข้าสู่ระบบใหม่");throw e}
 }
 const call=(fn,...a)=>api(fn,TOKEN,...a);
 
-const L=k=>k==="motor"?M:k==="cb"?CB:k==="dcu"?DCU:k==="csz"?CSZ:P;
+const L=k=>k==="motor"?M:k==="cb"?CB:k==="dcu"?DCU:k==="csz"?CSZ:k==="pmj"?PMJ:P;
 function upsert(k,r){const l=L(k),i=l.findIndex(d=>d.id===r.id);if(i>=0)l[i]=r;else l.unshift(r)}
 function stamp(t){$("sync").textContent=t||"อัปเดตล่าสุด "+new Date().toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})}
 async function refresh(){
-  const r=await call("api_list");M=r.motors;P=r.plans;CB=r.cb||[];DCU=r.dcu||[];CSZ=r.csz||[];PEOPLE=r.people;REV=r.rev;setMe(r.me);
+  const r=await call("api_list");M=r.motors;P=r.plans;CB=r.cb||[];DCU=r.dcu||[];CSZ=r.csz||[];PMJ=r.pmj||[];PEOPLE=r.people;REV=r.rev;setMe(r.me);
   fillLists();render();stamp();
   const c=mEdit&&M.find(d=>d.id===mEdit);
   if(c&&c.version!==mVer)say("คำเตือน: "+c.mt+" ถูกแก้ไขโดย "+(c.updatedBy||"ผู้อื่น")+" ระหว่างที่คุณกำลังแก้ไข ถ้ากดบันทึกระบบจะถามยืนยัน");
@@ -329,7 +353,7 @@ async function doSave(kind,rec,ver,add,say2){
 }
 async function delRec(kind,id){
   const r=L(kind).find(d=>d.id===id);if(!r)return;
-  const nm=kind==="csz"?r.sEquip:kind==="motor"?r.mt:kind==="cb"?(r.motor+" "+fmtDate(r.date)):kind==="dcu"?("DCU No."+r.no+" "+fmtDate(r.date)):(r.wo||"แผนงาน");
+  const nm=kind==="pmj"?r.name:kind==="csz"?r.sEquip:kind==="motor"?r.mt:kind==="cb"?(r.motor+" "+fmtDate(r.date)):kind==="dcu"?("DCU No."+r.no+" "+fmtDate(r.date)):(r.wo||"แผนงาน");
   if(!confirm(`ลบ ${nm} พร้อมประวัติทั้งหมด?`+(kind==="motor"?'\nถ้าเสียหายใช้ไม่ได้ ให้ใช้สถานะ "เสียหาย ซ่อมไม่ได้" แทนการลบ':"")))return;
   try{
     const res=await call("api_delete",kind,id,r.version);
@@ -441,7 +465,7 @@ function renderHome(){
     .map(([l,v,s])=>`<div><span>${l}</span><b>${v}${s?`<small>${s}</small>`:""}</b></div>`).join("");
   $("hstatus").innerHTML=Object.entries(ST).map(([k,v])=>{const c=cs(k);return `<div><span>${v}</span> <b style="float:right">${c}</b><i><u style="width:${M.length?c/M.length*100:0}%"></u></i></div>`}).join("");
   $("cbHomeSub").textContent=`ตรวจแล้ว ${cbDone}/${CB_MOTORS.length} ตัว`;
-  cbBars($("cbHome"),"",cbPopup,true);renderDcuHome();
+  cbBars($("cbHome"),"",cbPopup,true);renderDcuHome();renderPmHome();
   const by={};M.forEach(r=>{const k=ymOf(r);if(k)by[k]=(by[k]||0)+1});
   let cum=0;const rows=Object.keys(by).sort().map(k=>({k,n:by[k],c:cum+=by[k]})).reverse();
   $("hmonths").innerHTML=rows.map(r=>`<tr><td>${MN[+r.k.slice(5)-1]} ${r.k.slice(0,4)}</td><td class="n" data-l="Overhaul (ตัว)">${r.n}</td><td class="n" data-l="สะสม (ตัว)">${r.c}</td></tr>`).join("")||'<tr><td colspan="3" class="empty">ยังไม่มีข้อมูล</td></tr>';
@@ -581,7 +605,7 @@ function renderMotors(){
   $("count").textContent=`แสดง ${list.length} จาก ${M.length} รายการ`;
 }
 async function showPhotos(kind,id){
-  const r=L(kind).find(d=>d.id===id);if(!r)return;const nm=kind==="csz"?r.sEquip:kind==="motor"?r.mt:kind==="cb"?r.motor:(r.wo||"แผนงาน");
+  const r=L(kind).find(d=>d.id===id);if(!r)return;const nm=kind==="pmj"?r.name:kind==="csz"?r.sEquip:kind==="motor"?r.mt:kind==="cb"?r.motor:(r.wo||"แผนงาน");
   $("dlgT").textContent="รูปภาพ "+nm;$("dlgB").innerHTML='<div class="gal" id="gal">กำลังโหลด...</div>';$("dlg").showModal();
   const ids=String(r.photos||"").split(",").filter(Boolean);let h="";
   for(const p of ids){try{if(!PC[p]||PC[p]==="…")PC[p]=await call("api_photo",p);h+=`<img src="${PC[p]}" alt="รูป ${esc(nm)}">`}catch(e){h+=`<div class="cnt">โหลดรูปไม่สำเร็จ</div>`}}
@@ -1029,11 +1053,63 @@ $("szdel").onclick=async()=>{
   if(szEdit&&!szSeed){await delRec("csz",szEdit);resetZ();go("csize");return}
   if(!confirm("ซ่อนรายการนี้ออกจากตาราง Size Carbon brush?"))return;await saveZ(true)};
 
+/* ---- งาน PM ประจำเดือน: ตรวจจากแผนงานประจำวัน (Description / Work Order) ---- */
+let PMY=+today().slice(0,4);
+const pmNorm=t=>String(t||"").toLowerCase().replace(/\s+/g,"");
+const pmKws=j=>String(j.kw||"").split(/[,\n]/).map(pmNorm).filter(Boolean);
+function pmMatches(j,ym){const ks=pmKws(j);if(!ks.length)return[];
+  return P.filter(r=>r.date&&r.date.slice(0,7)===ym).filter(r=>{const t=pmNorm((r.desc||"")+" "+(r.wo||""));return ks.some(k=>t.includes(k))}).sort((a,b)=>a.date<b.date?-1:1)}
+const PM_MN=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+function renderPmHome(){
+  const el=$("pmHome");if(!el)return;const jobs=PMJ.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)),t=today(),cy=+t.slice(0,4),cm=+t.slice(5,7);
+  $("pmYear").textContent=PMY+543;
+  if(!jobs.length){$("pmSub").textContent="";el.innerHTML='<p class="mu" style="margin:0">ยังไม่ได้ตั้งรายการงาน PM ประจำเดือน กดปุ่ม "จัดการงาน PM" เพื่อเพิ่มชื่องานและคำที่ใช้ค้นหาในแผนงานประจำวัน</p>';return}
+  const st=(j,m)=>{const ym=PMY+"-"+String(m).padStart(2,"0"),mt=pmMatches(j,ym);
+    const fut=PMY>cy||(PMY===cy&&m>cm),cur=PMY===cy&&m===cm;
+    return{mt,k:mt.length?"ok":fut?"fu":cur?"cu":"no"}};
+  let done=0;if(PMY===cy)jobs.forEach(j=>{if(st(j,cm).mt.length)done++});
+  $("pmSub").innerHTML=PMY===cy?`เดือน${PM_MN[cm-1]} ทำแล้ว <b>${done}/${jobs.length}</b> งาน`:"";
+  el.innerHTML=`<div class="pmw"><table class="pmt"><thead><tr><th>งาน</th>${PM_MN.map((n,i)=>`<th class="${PMY===cy&&i+1===cm?"cmn":""}">${n}</th>`).join("")}</tr></thead><tbody>${jobs.map(j=>`<tr><th class="pmn" title="${esc(j.name)}">${esc(j.name)}</th>${PM_MN.map((n,i)=>{const x=st(j,i+1);return `<td><button type="button" class="pmc ${x.k}" data-j="${j.id}" data-m="${i+1}" aria-label="${esc(j.name)} ${n}">${x.k==="ok"?"✓"+(x.mt.length>1?`<sup>${x.mt.length}</sup>`:""):x.k==="no"?"✗":x.k==="cu"?"…":""}</button></td>`}).join("")}</tr>`).join("")}</tbody></table></div>
+  <div class="lg2 pml"><span class="s-using"><i></i>ทำแล้ว ✓</span><span class="s-wait"><i></i>เดือนที่ผ่านมาแล้วยังไม่พบงาน ✗</span><span class="s-repair"><i></i>เดือนนี้ยังไม่ทำ …</span></div>`;
+}
+$("pmHome").onclick=e=>{const b=e.target.closest(".pmc");if(!b)return;const j=PMJ.find(x=>x.id===b.dataset.j),m=+b.dataset.m;if(!j)return;
+  const ym=PMY+"-"+String(m).padStart(2,"0"),mt=pmMatches(j,ym);
+  $("dlgT").textContent=`${j.name} · ${PM_MN[m-1]} ${PMY+543}`;
+  $("dlgB").innerHTML=mt.length?mt.map(r=>`<div class="hi"><b>${fmtDate(r.date)} · ${esc(r.wo||"-")}</b><small>${esc(r.desc||"")}</small><small>${esc(r.people||"")}</small></div>`).join(""):`<p class="mu">ไม่พบงานนี้ในแผนงานประจำวันของเดือนนี้<br>ค้นหาจากคำว่า: ${esc(j.kw)}</p>`;
+  $("dlg").showModal()};
+$("pmPrev").onclick=()=>{PMY--;renderPmHome()};$("pmNext").onclick=()=>{PMY++;renderPmHome()};
+/* จัดการรายการงาน PM */
+let pmEdit=null,pmVer=null;
+const pmsay=t=>putMsg("pmmsg",t);
+function pmList(){
+  $("pmList").innerHTML=PMJ.length?PMJ.slice().sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).map(j=>`<div class="pmr"><div><b>${esc(j.name)}</b><small>ค้นหา: ${esc(j.kw)}</small></div><div class="btns" style="margin:0"><button class="btn gh sm" data-e="${j.id}" type="button">แก้ไข</button><button class="btn dg sm" data-d="${j.id}" type="button">ลบ</button></div></div>`).join(""):'<p class="mu">ยังไม่มีรายการ</p>';
+  $("pmSeed").style.display=PMJ.length?"none":"";
+}
+function pmReset(){pmEdit=null;pmVer=null;$("pmName").value="";$("pmKw").value="";$("pmSave").textContent="＋ เพิ่มงาน";$("pmCancel").style.display="none"}
+$("pmManage").onclick=()=>{pmReset();pmsay("");pmList();$("pmDlg").showModal()};
+$("pmX").onclick=()=>$("pmDlg").close();
+$("pmCancel").onclick=()=>{pmReset();pmsay("")};
+$("pmList").onclick=async e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.e){const j=PMJ.find(x=>x.id===b.dataset.e);if(!j)return;pmEdit=j.id;pmVer=j.version;$("pmName").value=j.name;$("pmKw").value=j.kw;$("pmSave").textContent="บันทึกการแก้ไข";$("pmCancel").style.display="inline-block";pmsay("")}
+  else if(b.dataset.d){await delRec("pmj",b.dataset.d);pmList();renderPmHome()}};
+$("pmSave").onclick=async()=>{
+  if(busy)return;const name=$("pmName").value.trim(),kw=$("pmKw").value.trim();if(!name){pmsay("กรุณากรอกชื่องาน PM");return}if(!kw){pmsay("กรุณากรอกคำที่ใช้ค้นหา");return}
+  setBusy(true);pmsay("กำลังบันทึก...");
+  try{const out=await doSave("pmj",{id:pmEdit,name,kw},pmVer,[],pmsay);if(!out)return;
+    if(out.reload){pmsay("มีผู้อื่นแก้ไขอยู่ โหลดข้อมูลล่าสุดแล้ว");upsert("pmj",out.reload);pmList();return}
+    upsert("pmj",out.rec);pmReset();pmsay("บันทึกแล้ว");pmList();renderPmHome()}
+  catch(x){pmsay("บันทึกไม่สำเร็จ: "+(x.message||x))}finally{setBusy(false)}};
+$("pmSeed").onclick=async()=>{
+  if(busy)return;setBusy(true);pmsay("กำลังเพิ่ม...");
+  const seeds=[["Crane Sheeter Pasaban #1","sheeter pasaban #1"],["Crane Sheeter Pasaban #2","sheeter pasaban #2"],["Crane Chemical","crane chemical"],["Elevator 5 Ton","elevator 5ton"]];
+  try{for(const [name,kw] of seeds){const out=await doSave("pmj",{id:null,name,kw},null,[],pmsay);if(out&&out.rec)upsert("pmj",out.rec)}pmsay("เพิ่มแล้ว แก้ไขหรือเพิ่มงานอื่นได้");pmList();renderPmHome()}
+  catch(x){pmsay("บันทึกไม่สำเร็จ: "+(x.message||x))}finally{setBusy(false)}};
+
 /* ---- เข้าสู่ระบบ / สมัครสมาชิก ---- */
 function applyAuth(){document.body.classList.toggle("out",!TOKEN);if(TOKEN)route();else $("lid").focus()}
 function logout(m){
   TOKEN="";ME=null;try{sessionStorage.removeItem("oh_t");sessionStorage.removeItem("oh_me")}catch(x){}
-  clearInterval(poll);M=[];P=[];CB=[];DCU=[];CSZ=[];resetForm();resetP();resetC();resetD();say("");$("lid").value="";$("lpw").value="";PAGE="home";applyAuth();$("lerr").textContent=m||"";
+  clearInterval(poll);M=[];P=[];CB=[];DCU=[];CSZ=[];PMJ=[];resetForm();resetP();resetC();resetD();say("");$("lid").value="";$("lpw").value="";PAGE="home";applyAuth();$("lerr").textContent=m||"";
 }
 async function startSession(r){
   TOKEN=r.token;try{sessionStorage.setItem("oh_t",TOKEN)}catch(x){}setMe(r.me);
@@ -1056,7 +1132,7 @@ async function doReg(){
   if(p1.length<6){$("lerr").textContent="รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร";return}
   if(p1!==p2){$("lerr").textContent="รหัสผ่านทั้งสองช่องไม่ตรงกัน";return}
   $("rgo").disabled=true;$("lerr").textContent="กำลังสมัครสมาชิก...";
-  try{const r=await api("api_register",n,id,p1);if(!r.ok){$("lerr").textContent=r.msg;return}startSession(r)}
+  try{const r=await api("api_register",n,id,p1,$("rcode").value.trim());if(!r.ok){$("lerr").textContent=r.msg;return}startSession(r)}
   catch(e){$("lerr").textContent="เชื่อมต่อไม่ได้: "+(e.message||e)}finally{$("rgo").disabled=false}
 }
 function showChange(){
@@ -1088,7 +1164,7 @@ function showSetup(){
   $("stGist").value=CFG?CFG.gist:"";$("stLink").style.display=CFG?"block":"none";
   err(CFG?"":"ยังไม่ได้เชื่อมต่อฐานข้อมูล: ขอลิงก์ติดตั้งจากผู้ดูแลระบบ หรือผู้ดูแลกรอกข้อมูลด้านล่าง");
 }
-$("setupBtn").onclick=showSetup;
+$("setupBtn").onclick=showSetup;if(WM){$("setupBtn").style.display="none";$("rcodeW").style.display=""}
 async function doSetup(){
   const t=$("stTok").value.trim()||(CFG&&CFG.token)||"",g=$("stGist").value.trim(),a=cleanId($("stAdmin").value),old=CFG;
   if(!t){err("กรุณากรอก GitHub Token");return}
@@ -1149,5 +1225,5 @@ function dateField(inp){
 }
 ["date","pdate","cdate","dcDate","dcInst","dcFault","dcRepair"].forEach(k=>{const el=$(k);if(el)dateField(el)});
 fillSelects();fillCb();fillLists();resetForm();resetP();resetC();resetD();setMe(ME);applyAuth();
-if(!CFG)showSetup();
+if(!WM&&!CFG)showSetup();
 if(TOKEN){refresh().then(()=>{poll=setInterval(checkRev,SYNC_MS)}).catch(()=>{})}
