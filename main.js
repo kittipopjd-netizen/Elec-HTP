@@ -1,10 +1,10 @@
-const APP_VER="26";
+const APP_VER="27";
 /* ตรวจว่า index.html กับ main.js เป็นเวอร์ชันเดียวกัน ถ้าไม่ตรงให้แจ้งเตือนแทนที่จะเป็นหน้าจอมืด */
 (function(){
   const m=document.querySelector('meta[name="app-version"]'),iv=m?m.content:"เก่า";
-  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")||!document.getElementById("cbDlg")||!document.getElementById("mdDlg")||!document.getElementById("dcDlg")||!document.getElementById("pmDlg")){
+  if(iv!==APP_VER||!document.getElementById("cmotor")||!document.getElementById("fChange")||!document.getElementById("pphBox")||!document.getElementById("cqBox")||!document.getElementById("cbDlg")||!document.getElementById("mdDlg")||!document.getElementById("dcDlg")||!document.getElementById("pmDlg")||!document.getElementById("ptype")||!document.getElementById("mtQr")){
     document.body.style.cssText="display:block;background:#0e1116;color:#e8ebf0;padding:28px;font:16px/1.7 sans-serif";
-    document.body.innerHTML='<h2>ไฟล์ของระบบไม่ตรงกัน</h2><p>index.html = เวอร์ชัน <b>'+iv+'</b> แต่ main.js = เวอร์ชัน <b>'+APP_VER+'</b></p><p>วิธีแก้: อัปโหลด <b>index.html</b>, <b>main.js</b> และ <b>sw.js</b> ที่ได้ล่าสุดขึ้น repo ให้ครบทั้ง 3 ไฟล์ (Add file → Upload files) รอ 1-2 นาที แล้วกด Ctrl+Shift+R</p><p style="color:#8b93a1">ข้อมูลที่บันทึกไว้ไม่ได้หายไปไหน เก็บอยู่ใน Gist ตามเดิม</p>';
+    document.body.innerHTML='<h2>ไฟล์ของระบบไม่ตรงกัน</h2><p>index.html = เวอร์ชัน <b>'+iv+'</b> แต่ main.js = เวอร์ชัน <b>'+APP_VER+'</b></p><p>วิธีแก้: อัปโหลด <b>index.html</b>, <b>main.js</b>, <b>sw.js</b> และ <b>qrcode.js</b> ที่ได้ล่าสุดขึ้น repo ให้ครบทั้ง 4 ไฟล์ (Add file → Upload files) รอ 1-2 นาที แล้วกด Ctrl+Shift+R</p><p style="color:#8b93a1">ข้อมูลที่บันทึกไว้ไม่ได้หายไปไหน เก็บอยู่ใน Gist ตามเดิม</p>';
     throw new Error("index.html / main.js version mismatch");
   }
   const v=document.getElementById("ver");if(v)v.textContent="เวอร์ชัน "+APP_VER;
@@ -23,7 +23,7 @@ const PLATE_TXT={clear:"ชัดเจน",unclear:"ไม่ชัด"};
 const INSK=INS.map(x=>x[0]),EXTRA=[...INSK,"plate","cond"];
 const ST={stock:"ในสต็อก",used:"นำไปใช้งานแล้ว",scrap:"เสียหาย ซ่อมไม่ได้"};
 const DCU_N=24,DCU_ST={using:"กำลังใช้งาน",spare:"ใช้งานได้ Spare part",test:"รอติดตั้งทดสอบการทำงาน",wait:"รอซ่อม",repair:"ส่งซ่อมภายนอก"};
-const LBL={name:"ชื่องาน PM",kw:"คำที่ใช้ค้นหา",zone:"Zone",sNo:"Number",sItem:"ITEM",sOld:"OLD ITEM",sEquip:"Equipment",sSize:"SIZE",sGrade:"GRADE",sQty:"Quantity",sStore:"Store",sShelf:"Shelf",hide:"ซ่อนรายการ",no:"DCU No.",loc:"จุดที่ใช้งาน",instDate:"วันที่ติดตั้ง",faultDate:"วันที่ถอด",fault:"อาการเสีย",repairDate:"วันที่ส่งซ่อม",repairNote:"รายละเอียดการส่งซ่อม",operator:"ผู้ดำเนินการ",i_ug:"Insulation Phase U-G",i_vg:"Insulation Phase V-G",i_wg:"Insulation Phase W-G",i_uv:"Insulation Phase U-V",i_uw:"Insulation Phase U-W",i_vw:"Insulation Phase V-W",i_u12:"Insulation U1-U2",i_v12:"Insulation V1-V2",i_w12:"Insulation W1-W2",plate:"Name plate",cond:"สภาพภายนอก (%)",date:"วันที่",hp:"Hp",kw:"kW",pole:"Pole",rpm:"RPM",frame:"Frame",mount:"Mounting",brand:"Brand",store:"ที่เก็บ",status:"สถานะ",usedAt:"ใช้งานที่",remark:"Remark",photos:"รูปภาพ",wo:"Work Order",desc:"Description work",people:"ผู้ปฏิบัติงาน",motor:"DC Motor",pct:"ความยาวที่เหลือ (%)",inspector:"ผู้ตรวจเช็ค"};
+const LBL={name:"ชื่องาน PM",kw:"คำที่ใช้ค้นหา",zone:"Zone",sNo:"Number",sItem:"ITEM",sOld:"OLD ITEM",sEquip:"Equipment",sSize:"SIZE",sGrade:"GRADE",sQty:"Quantity",sStore:"Store",sShelf:"Shelf",hide:"ซ่อนรายการ",no:"DCU No.",loc:"จุดที่ใช้งาน",instDate:"วันที่ติดตั้ง",faultDate:"วันที่ถอด",fault:"อาการเสีย",repairDate:"วันที่ส่งซ่อม",repairNote:"รายละเอียดการส่งซ่อม",operator:"ผู้ดำเนินการ",i_ug:"Insulation Phase U-G",i_vg:"Insulation Phase V-G",i_wg:"Insulation Phase W-G",i_uv:"Insulation Phase U-V",i_uw:"Insulation Phase U-W",i_vw:"Insulation Phase V-W",i_u12:"Insulation U1-U2",i_v12:"Insulation V1-V2",i_w12:"Insulation W1-W2",plate:"Name plate",cond:"สภาพภายนอก (%)",date:"วันที่",type:"ประเภทงาน",hp:"Hp",kw:"kW",pole:"Pole",rpm:"RPM",frame:"Frame",mount:"Mounting",brand:"Brand",store:"ที่เก็บ",status:"สถานะ",usedAt:"ใช้งานที่",remark:"Remark",photos:"รูปภาพ",wo:"Work Order",desc:"Description work",people:"ผู้ปฏิบัติงาน",motor:"DC Motor",pct:"ความยาวที่เหลือ (%)",inspector:"ผู้ตรวจเช็ค"};
 // รายชื่อ DC Motor ในเมนู Inspection Carbon Brush (แก้ไข/เพิ่มชื่อได้ที่นี่)
 const CB_PM=["FAN PUMP","WIRE DRIVE","SUCTION CR.","DANDY ROOL","SUCTION PICK-UP","2 RD PRESS","1ST DRYER #1","2ND DRYER #2","3RD DRYER #3","SIZEPRESS BTM","SIZEPRESS TOP","4TH DRYER #4","5TH DRYER #5","CALENDER","POPE RELL","WINDER DRUM#1","WINDER DRUM#2"];
 const CB_ZONES=[{k:"pm",n:"PM",motors:CB_PM},{k:"cz8",n:"CZ#8",motors:["CASE PACKER MACHINE"]},{k:"pas",n:"Pasaban",motors:["CUTTING 1 OPERATION BOTTOM","CUTTING 2 OPERATION TOP","PULL ROLL","SLOW BELT","FAST BELT"]}];
@@ -51,6 +51,54 @@ function fmtDate(s){if(!s)return"";const[a,b,c]=s.split("-");return `${c}/${b}/$
 function fmtTs(t){const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
 function addM(ym,n){const[y,m]=ym.split("-").map(Number),d=new Date(y,m-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`}
 function dayLbl(ds){const[y,m,d]=ds.split("-").map(Number);return WD[new Date(y,m-1,d).getDay()]+" "+fmtDate(ds)}
+/* ระยะเวลาตั้งแต่ตรวจล่าสุดถึงวันนี้: 1-3 เดือน เขียว / 3.1-6 เหลือง / 6.1+ แดง */
+function monthsAgo(ds){
+  if(!ds)return{days:null,months:null,text:"ยังไม่ตรวจ",lv:"none"};
+  const t=Date.parse(ds+"T00:00:00"),n=Date.parse(today()+"T00:00:00");
+  if(!isFinite(t)||!isFinite(n))return{days:null,months:null,text:"ยังไม่ตรวจ",lv:"none"};
+  const days=Math.max(0,Math.round((n-t)/864e5)),months=days/30.44;
+  /* เทียบเป็นทศนิยม 1 ตำแหน่งตามสเปก: ≤3.0 เขียว / 3.1-6.0 เหลือง / 6.1+ แดง */
+  const r1=Math.round(months*10)/10;
+  const lv=r1<=3?"ok":r1<=6?"watch":"low";
+  const text=days===0?"วันนี้":months<1?days+" วันที่แล้ว":r1.toFixed(1)+" เดือนที่แล้ว";
+  return{days,months,text,lv};
+}
+const agoBadge=ds=>{const a=monthsAgo(ds);return `<span class="ago ago-${a.lv}" title="ตรวจล่าสุด ${fmtDate(ds)} · ผ่านมา ${a.days} วัน">⏱ ${a.text}</span>`};
+/* QR Code มอเตอร์: สแกนแล้วเปิดฟอร์มแก้ไขของตัวนั้นเลย */
+function mtUrl(mt){const base=location.href.split("?")[0].split("#")[0];return base+"?mt="+encodeURIComponent(mt)}
+const qrCache={};
+function qrDataUrl(text,size){
+  size=size||160;const key=text+"|"+size;if(qrCache[key])return qrCache[key];
+  try{
+    if(typeof qrcode!=="function")throw new Error("no qrcode lib");
+    const qr=qrcode(0,"M");qr.addData(text);qr.make();
+    const n=qr.getModuleCount(),quiet=2,cell=Math.max(2,Math.floor(size/(n+quiet*2))),dim=(n+quiet*2)*cell;
+    /* ลองวาดด้วย canvas ก่อน ถ้าเบราว์เซอร์ไม่รองรับให้ใช้ SVG (ออฟไลน์ได้ ไม่ต้องพึ่งเน็ต) */
+    try{
+      const c=document.createElement("canvas");c.width=dim;c.height=dim;
+      const g=c.getContext&&c.getContext("2d");if(!g)throw new Error("no 2d context");
+      g.fillStyle="#fff";g.fillRect(0,0,dim,dim);g.fillStyle="#000";
+      for(let r=0;r<n;r++)for(let col=0;col<n;col++)if(qr.isDark(r,col))g.fillRect((col+quiet)*cell,(r+quiet)*cell,cell,cell);
+      const url=c.toDataURL("image/png");qrCache[key]=url;return url;
+    }catch(e1){
+      let rects="";
+      for(let r=0;r<n;r++)for(let col=0;col<n;col++)if(qr.isDark(r,col))rects+=`<rect x="${(col+quiet)*cell}" y="${(r+quiet)*cell}" width="${cell}" height="${cell}"/>`;
+      const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${dim}" height="${dim}" viewBox="0 0 ${dim} ${dim}"><rect width="${dim}" height="${dim}" fill="#fff"/><g fill="#000">${rects}</g></svg>`;
+      const url="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);qrCache[key]=url;return url;
+    }
+  }catch(e){return "https://api.qrserver.com/v1/create-qr-code/?size="+size+"x"+size+"&margin=8&data="+encodeURIComponent(text)}
+}
+const qrImg=(mt,size)=>`<img src="${qrDataUrl(mtUrl(mt),size||160)}" alt="QR ${esc(mt)}" width="${size||160}" height="${size||160}" style="image-rendering:pixelated">`;
+let pendingMt=null;
+(function(){try{const u=new URL(location.href);const m=u.searchParams.get("mt")||((location.hash.match(/mt=([^&]+)/)||[])[1]);if(m)pendingMt=decodeURIComponent(m).toUpperCase().trim()}catch(e){}})();
+function handlePendingMt(){
+  if(!pendingMt||!TOKEN||!M.length)return;
+  const want=pendingMt;pendingMt=null;
+  try{const u=new URL(location.href);u.searchParams.delete("mt");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch(e){}
+  const r=M.find(x=>String(x.mt).toUpperCase()===want);
+  if(r){editM(r.id);say("สแกน QR "+r.mt+" แล้ว เปิดข้อมูลให้แก้ไข")}
+  else alert("ไม่พบเลข "+want+" ในระบบ");
+}
 
 let M=[],P=[],CB=[],DCU=[],CSZ=[],PMJ=[],PEOPLE=[],REV="",ME=null,TOKEN="",PAGE="home",busy=false,poll=null;
 let mEdit=null,mVer=null,pEdit=null,pVer=null,cEdit=null,cVer=null,last=null,PM=today().slice(0,7),HY=+today().slice(0,4);
@@ -131,7 +179,7 @@ async function mutate(op){
   throw new Error("มีการบันทึกพร้อมกันจำนวนมาก กรุณาลองใหม่อีกครั้ง");
 }
 const TBL={motor:{key:"motors",file:"motors.json",hkey:"hm",hfile:"hist_motor.json",ref:"mt",fields:["date","hp","kw","pole","rpm","frame","mount","brand","store","status","usedAt","remark","photos","i_ug","i_vg","i_wg","i_uv","i_uw","i_vw","i_u12","i_v12","i_w12","plate","cond"]},
-  plan:{key:"plans",file:"plans.json",hkey:"hp",hfile:"hist_plan.json",ref:"id",fields:["date","wo","desc","people","remark","photos"]},
+  plan:{key:"plans",file:"plans.json",hkey:"hp",hfile:"hist_plan.json",ref:"id",fields:["date","type","wo","desc","people","remark","photos"]},
   cb:{key:"cb",file:"cb.json",hkey:"hc",hfile:"hist_cb.json",ref:"id",fields:["date","motor","pct","inspector","remark","photos"]},
   dcu:{key:"dcu",file:"dcu.json",hkey:"hd",hfile:"hist_dcu.json",ref:"id",fields:["date","no","status","loc","instDate","faultDate","fault","repairDate","repairNote","operator","remark","photos"]},
   csz:{key:"csz",file:"csz.json",hkey:"hz",hfile:"hist_csz.json",ref:"id",fields:["zone",...SZF,"seed","hide"]},
@@ -327,7 +375,7 @@ function upsert(k,r){const l=L(k),i=l.findIndex(d=>d.id===r.id);if(i>=0)l[i]=r;e
 function stamp(t){$("sync").textContent=t||"อัปเดตล่าสุด "+new Date().toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})}
 async function refresh(){
   const r=await call("api_list");M=r.motors;P=r.plans;CB=r.cb||[];DCU=r.dcu||[];CSZ=r.csz||[];PMJ=r.pmj||[];PEOPLE=r.people;REV=r.rev;setMe(r.me);
-  fillLists();render();stamp();
+  fillLists();render();stamp();handlePendingMt();
   const c=mEdit&&M.find(d=>d.id===mEdit);
   if(c&&c.version!==mVer)say("คำเตือน: "+c.mt+" ถูกแก้ไขโดย "+(c.updatedBy||"ผู้อื่น")+" ระหว่างที่คุณกำลังแก้ไข ถ้ากดบันทึกระบบจะถามยืนยัน");
   const q=pEdit&&P.find(d=>d.id===pEdit);
@@ -411,11 +459,11 @@ function cbBars(el,sel,onPick,tiles){
   const have=rows.filter(x=>x.r),none=rows.length-have.length;
   const cnt={low:0,watch:0,ok:0};have.forEach(x=>cnt[cbLevel(x.p)]++);
   const W=CB_LEVELS.watch,Lw=CB_LEVELS.low;
-  const lg=`<div class="lg2"><span class="lv-ok"><i></i>ปกติ ≥${W}% <b>${cnt.ok}</b></span><span class="lv-watch"><i></i>ควรเฝ้าดู ${Lw}–${W-1}% <b>${cnt.watch}</b></span><span class="lv-low"><i></i>ต่ำ &lt;${Lw}% <b>${cnt.low}</b></span>${none?`<span class="lv-none"><i></i>ยังไม่ตรวจ <b>${none}</b></span>`:""}</div>`;
-  const row=x=>{const lv=x.r?cbLevel(x.p):"none";
-    return `<div class="r lv-${lv}${sel===x.m?" on":""}" data-m="${esc(x.m)}" role="button" tabindex="0"${x.r?` title="${esc(x.m)} · ${x.p}% · ${fmtDate(x.r.date)}${x.r.inspector?" · "+esc(x.r.inspector):""}"`:""}><span class="nm">${esc(x.m)}</span><div class="tr">${x.r?`<i style="width:${Math.max(x.p,1.5)}%"></i>`:"<em>ยังไม่มีข้อมูล</em>"}</div><span class="vl">${x.r?esc(x.r.pct)+"%":"-"}</span></div>`};
+  const lg=`<div class="lg2"><span class="lv-ok"><i></i>ปกติ ≥${W}% <b>${cnt.ok}</b></span><span class="lv-watch"><i></i>ควรเฝ้าดู ${Lw}–${W-1}% <b>${cnt.watch}</b></span><span class="lv-low"><i></i>ต่ำ &lt;${Lw}% <b>${cnt.low}</b></span>${none?`<span class="lv-none"><i></i>ยังไม่ตรวจ <b>${none}</b></span>`:""}</div><div class="lg2" style="margin-top:2px"><span class="ago-ok"><i style="background:var(--ok)"></i>ตรวจเมื่อ 1–3 เดือน <b>เขียว</b></span><span class="ago-watch"><i style="background:var(--wr)"></i>3.1–6 เดือน <b>เหลือง</b></span><span class="ago-low"><i style="background:var(--bad)"></i>6.1+ เดือน <b>แดง</b></span></div>`;
+  const row=x=>{const lv=x.r?cbLevel(x.p):"none",a=x.r?monthsAgo(x.r.date):null;
+    return `<div class="r lv-${lv}${sel===x.m?" on":""}" data-m="${esc(x.m)}" role="button" tabindex="0"${x.r?` title="${esc(x.m)} · ${x.p}% · ${fmtDate(x.r.date)} (${a.text})${x.r.inspector?" · "+esc(x.r.inspector):""} · คลิกเพื่ออัปเดทข้อมูลล่าสุด"`:` title="${esc(x.m)} · คลิกเพื่อบันทึกการตรวจครั้งแรก"`}><span class="nm">${esc(x.m)}${x.r?`<br>${agoBadge(x.r.date)}`:""}</span><div class="tr">${x.r?`<i style="width:${Math.max(x.p,1.5)}%"></i>`:"<em>ยังไม่มีข้อมูล</em>"}</div><span class="vl">${x.r?esc(x.r.pct)+"%":"-"}</span></div>`};
   const tile=x=>{const lv=x.r?cbLevel(x.p):"none";
-    return `<button type="button" class="dct cbtl lv-${lv}" data-m="${esc(x.m)}" aria-label="${esc(x.m)}"${x.r?` title="${esc(x.m)} · ${x.p}% · ${fmtDate(x.r.date)}${x.r.inspector?" · "+esc(x.r.inspector):""}"`:""}><b>${esc(x.m)}</b>${x.r?`<span class="dcs lv-${lv}">${LV_TXT[lv]} ${esc(x.r.pct)}%</span><span class="trk"><i style="width:${Math.max(x.p,1.5)}%"></i></span><small>ตรวจล่าสุด ${fmtDate(x.r.date)}</small>`:`<small>ยังไม่มีข้อมูล</small>`}</button>`};
+    return `<button type="button" class="dct cbtl lv-${lv}" data-m="${esc(x.m)}" aria-label="${esc(x.m)} คลิกเพื่ออัปเดทข้อมูลล่าสุด"${x.r?` title="${esc(x.m)} · ${x.p}% · ${fmtDate(x.r.date)} (${monthsAgo(x.r.date).text}) · คลิกเพื่ออัปเดทข้อมูลล่าสุด"`:` title="${esc(x.m)} · คลิกเพื่อบันทึกการตรวจครั้งแรก"`}><b>${esc(x.m)}</b>${x.r?`<span class="dcs lv-${lv}">${LV_TXT[lv]} ${esc(x.r.pct)}%</span><span class="trk"><i style="width:${Math.max(x.p,1.5)}%"></i></span><small>ตรวจล่าสุด ${fmtDate(x.r.date)}</small>${agoBadge(x.r.date)}<span class="upd-hint">✎ คลิกเพื่ออัปเดท</span>`:`<small>ยังไม่มีข้อมูล</small><span class="upd-hint">✎ คลิกเพื่อบันทึกครั้งแรก</span>`}</button>`};
   const byM=Object.fromEntries(rows.map(x=>[x.m,x]));
   const zone=z=>{const zr=z.motors.map(m=>byM[m]),dn=zr.filter(x=>x.r).length;
     return `<h4 class="zh">Zone ${z.n} <small>${z.motors.length} ตัว · ตรวจแล้ว ${dn}</small></h4>`+(tiles?`<div class="dcg">${zr.map(tile).join("")}</div>`:zr.map(row).join(""))};
@@ -429,14 +477,27 @@ function cbPopup(m){
   const dlg=$("cbDlg"),pts=CB.filter(r=>r.motor===m).sort(cbSort),l=pts[pts.length-1];
   $("cbDT").textContent=m;
   if(!dlg.open)dlg.showModal();
-  if(!l){$("cbDS").innerHTML="";$("cbDC").innerHTML='<div class="empty">ยังไม่มีข้อมูล Inspection ของ '+esc(m)+'</div>';$("cbDK").innerHTML="";$("cbDH").innerHTML="";return}
-  const lv=cbLevel(+l.pct),v=pts.map(r=>+r.pct).filter(isFinite);
-  $("cbDS").innerHTML=`<span class="pill lv-${lv}"><i></i>${esc(l.pct)}% · ${LV_TXT[lv]}</span><span class="mu">ตรวจล่าสุด ${fmtDate(l.date)}${l.inspector?" · "+esc(l.inspector):""}</span>`;
+  if(!l){$("cbDS").innerHTML=`<button class="btn" id="cbDUpd" type="button">✎ บันทึกการตรวจครั้งแรก</button>`;$("cbDC").innerHTML='<div class="empty">ยังไม่มีข้อมูล Inspection ของ '+esc(m)+'</div>';$("cbDK").innerHTML="";$("cbDH").innerHTML="";$("cbDUpd").onclick=()=>cbQuickUpdate(m);return}
+  const lv=cbLevel(+l.pct),v=pts.map(r=>+r.pct).filter(isFinite),a=monthsAgo(l.date);
+  $("cbDS").innerHTML=`<span class="pill lv-${lv}"><i></i>${esc(l.pct)}% · ${LV_TXT[lv]}</span>${agoBadge(l.date)}<span class="mu">ตรวจล่าสุด ${fmtDate(l.date)}${l.inspector?" · "+esc(l.inspector):""}</span><button class="btn" id="cbDUpd" type="button">✎ อัปเดทข้อมูลล่าสุด</button>`;
   $("cbDC").innerHTML=cbChart(m,$("cbDC").clientWidth);
-  $("cbDK").innerHTML=`<span>ตรวจแล้ว <b>${pts.length}</b> ครั้ง</span><span>ต่ำสุด <b>${Math.min(...v)}%</b></span><span>สูงสุด <b>${Math.max(...v)}%</b></span>`;
+  $("cbDK").innerHTML=`<span>ตรวจแล้ว <b>${pts.length}</b> ครั้ง</span><span>ต่ำสุด <b>${Math.min(...v)}%</b></span><span>สูงสุด <b>${Math.max(...v)}%</b></span><span>ผ่านมาแล้ว <b>${a.text}</b></span>`;
   const rec=pts.slice().reverse(),show=rec.slice(0,8);
   $("cbDH").innerHTML=`<table class="tq"><thead><tr><th>วันที่</th><th class="n">เหลือ</th><th>ผู้ตรวจเช็ค</th><th>Remark</th></tr></thead><tbody>${show.map(r=>`<tr><td data-l="วันที่">${fmtDate(r.date)}</td><td class="n" data-l="เหลือ"><b>${esc(r.pct)}%</b></td><td data-l="ผู้ตรวจเช็ค">${esc(r.inspector)||"-"}</td><td data-l="Remark">${esc(r.remark)||"-"}</td></tr>`).join("")}</tbody></table>${rec.length>show.length?`<p class="mu" style="margin:8px 0 0;font-size:12.5px">แสดง ${show.length} จาก ${rec.length} ครั้งล่าสุด</p>`:""}<button class="btn gh sm" id="cbDAll" type="button" style="margin-top:10px">ดูประวัติทั้งหมด / แก้ไข</button>`;
   $("cbDAll").onclick=()=>{$("cbDlg").close();cbPick(m)};
+  $("cbDUpd").onclick=()=>cbQuickUpdate(m);
+}
+/* กดที่การ์ด Carbon brush บน Home แล้วอัปเดทข้อมูลล่าสุดได้ทันที */
+function cbQuickUpdate(m){
+  try{if($("cbDlg").open)$("cbDlg").close()}catch(e){}
+  resetC();
+  $("cdate").value=today();
+  $("cmotor").value=m;
+  fillInsp(ME&&ME.name?ME.name:"");
+  const last=CB.filter(r=>r.motor===m).sort(cbSort).pop();
+  csay(last?`อัปเดท ${m} · ล่าสุด ${last.pct}% เมื่อ ${fmtDate(last.date)} (${monthsAgo(last.date).text})`:`บันทึก ${m} ครั้งแรก`);
+  go("cform");
+  setTimeout(()=>$("cpct").focus(),60);
 }
 $("cbDX").onclick=()=>$("cbDlg").close();
 $("cbDlg").addEventListener("click",e=>{if(e.target===$("cbDlg"))$("cbDlg").close()});
@@ -473,12 +534,12 @@ function renderHome(){
 $("hy").onchange=()=>{HY=+$("hy").value;renderHome()};
 $("cbMore").onclick=()=>go("cdata");
 
-/* ---- Sticker ---- */
+/* ---- Sticker (มี QR Code สแกนแล้วเปิดฟอร์มแก้ไขของมอเตอร์ตัวนั้น) ---- */
 function sticker(r){
   const el=$("sticker");el.style.setProperty("--w",S.w+"mm");el.style.setProperty("--h",S.h+"mm");
   $("pageStyle").textContent=`@page{size:${S.w}mm ${S.h}mm;margin:0}`;
   const c=(l,v)=>`<div><small>${l}</small> <b>${esc(v||"-")}</b></div>`;
-  el.innerHTML=`<div class="st-mt">${esc(r.mt)}</div><div class="st-g">${c("Hp",r.hp)}${c("kW",r.kw)}${c("Pole",r.pole)}${c("RPM",r.rpm)}${c("Frame",r.frame)}${c("วันที่",fmtDate(r.date))}</div>${r.status==="scrap"?'<div class="st-x">ซ่อมไม่ได้</div>':""}`;
+  el.innerHTML=`<div class="st-wrap"><div class="st-info"><div class="st-mt">${esc(r.mt)}</div><div class="st-g">${c("Hp",r.hp)}${c("kW",r.kw)}${c("Pole",r.pole)}${c("RPM",r.rpm)}${c("Frame",r.frame)}${c("วันที่",fmtDate(r.date))}</div></div><div class="st-qr">${qrImg(r.mt,160)}<small>สแกนเพื่อกรอกข้อมูล</small></div></div>${r.status==="scrap"?'<div class="st-x">ซ่อมไม่ได้</div>':""}`;
 }
 function printSticker(r){
   if(r.status==="scrap"&&!confirm(r.mt+" ถูกบันทึกว่าซ่อมไม่ได้ ยังต้องการพิมพ์ Sticker หรือไม่?"))return;
@@ -539,7 +600,13 @@ function resetForm(){
   $("date").value=today();$("brand").value="";$("mount").value="";$("store").value="";$("status").value="stock";
   $("brandOther").style.display="none";$("usedRow").style.display="none";
   $("mfTitle").textContent="เพิ่มมอเตอร์ใหม่";$("mtNo").textContent="MT-????";$("mtNote").textContent="ระบบออกเลขให้อัตโนมัติเมื่อบันทึก";
+  $("mtQr").style.display="none";$("mtQr").innerHTML="";
   $("cancel").style.display="none";$("mfBox").classList.remove("editing");
+}
+function showMtQr(mt){
+  const el=$("mtQr");if(!el)return;
+  el.style.display="block";
+  el.innerHTML=`<div class="qrbox">${qrImg(mt,120)}<div class="qrl"><b>${esc(mt)}</b><br>พิมพ์ Sticker นี้ติดมอเตอร์ สแกน QR เพื่อเปิดฟอร์มแก้ไขตัวนี้ได้ทันที<br><span style="font-size:11.5px">${esc(mtUrl(mt))}</span></div></div>`;
 }
 $("brand").onchange=()=>{$("brandOther").style.display=$("brand").value===OTHER?"block":"none"};
 $("status").onchange=()=>{$("usedRow").style.display=$("status").value==="used"?"block":"none"};
@@ -559,6 +626,7 @@ async function saveM(pr){
     const r=out.rec;upsert("motor",r);fillLists();last=r;
     const note=out.noChange?`${r.mt} ไม่มีการเปลี่ยนแปลง`:was?`แก้ไข ${r.mt} แล้ว (เก็บประวัติ ${out.changes} รายการ)`:`บันทึกแล้ว ${r.mt}`;
     resetForm();say(note);$("reprint").style.display="inline-block";$("reprint").textContent="พิมพ์ Sticker "+r.mt+" ซ้ำ";
+    showMtQr(r.mt);
     if(pr)printSticker(r);
     if(was)go("mdata");else $("date").focus();
   }catch(e){say("บันทึกไม่สำเร็จ: "+(e.message||e)+" (ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่)")}
@@ -576,6 +644,7 @@ function editM(id){
   else{$("brand").value=OTHER;$("brandOther").style.display="block";$("brandOther").value=r.brand}
   ph.keep=String(r.photos||"").split(",").filter(Boolean);ph.add=[];ph.render();
   $("mfTitle").textContent="แก้ไขมอเตอร์ที่เคยลงข้อมูล";$("mtNo").textContent=r.mt;$("mtNote").textContent="ใช้เลขเดิม การแก้ไขจะถูกเก็บในประวัติ";
+  showMtQr(r.mt);
   $("cancel").style.display="inline-block";$("mfBox").classList.add("editing");say("");go("mform");
 }
 function lookup(){
@@ -635,6 +704,7 @@ async function mdTab(t){
   const ins=(t,a)=>`<div class="insr"><span>${t}</span>${a.map(k=>`<div><small>${INS.find(x=>x[0]===k)[1]}</small><b>${esc(r[k])||"-"}</b></div>`).join("")}</div>`;
   const hasIns=INSK.some(k=>r[k]);
   box.innerHTML=`<div class="kvg">${kv2("Hp",esc(r.hp))}${kv2("kW",esc(r.kw))}${kv2("Pole",esc(r.pole))}${kv2("RPM",esc(r.rpm))}${kv2("Frame",esc(r.frame))}${kv2("Mounting",esc(MOUNT_TXT[r.mount]||r.mount))}${kv2("Brand",esc(r.brand))}${kv2("สถานที่จัดเก็บ",esc(r.store))}</div>
+   <h4 class="mdh">QR Code (สแกนเพื่อเปิดฟอร์มแก้ไข)</h4><div class="qrbox">${qrImg(r.mt,140)}<div class="qrl"><b>${esc(r.mt)}</b><br>สแกน QR นี้ด้วยมือถือ จะเปิดข้อมูลมอเตอร์ตัวนี้ให้กรอก/แก้ไขทันที<br><span style="font-size:11.5px">${esc(mtUrl(r.mt))}</span></div></div>
    <h4 class="mdh">ตรวจสภาพ</h4><div class="kvg">${kv2("Name plate",PLATE_TXT[r.plate]?`<span class="pl ${r.plate}">${PLATE_TXT[r.plate]}</span>`:"")}${kv2("สภาพภายนอกของ Motor",r.cond?esc(r.cond)+" %":"")}</div>
    ${hasIns?`<h4 class="mdh">Insulation test</h4>${ins("ต่อกราวด์",["i_ug","i_vg","i_wg"])}${ins("ระหว่างเฟส",["i_uv","i_uw","i_vw"])}${ins("ขดลวด",["i_u12","i_v12","i_w12"])}`:'<p class="mu" style="margin:4px 0 0;font-size:13px">ยังไม่มีค่า Insulation test</p>'}
    <h4 class="mdh">Remark</h4><p style="margin:0;white-space:pre-wrap">${esc(r.remark)||"-"}</p>
@@ -680,12 +750,12 @@ $("file").onchange=e=>{
 
 /* ---- แผนงานประจำวัน ---- */
 function resetP(){
-  pEdit=null;pVer=null;pph.reset();["pwo","pdesc","ppeople","prem"].forEach(i=>$(i).value="");$("pdate").value=today();$("ppick").value="";
+  pEdit=null;pVer=null;pph.reset();["pwo","pdesc","ppeople","prem"].forEach(i=>$(i).value="");$("pdate").value=today();$("ptype").value="";$("ppick").value="";
   $("pfTitle").textContent="เพิ่มแผนงานประจำวัน";$("pcancel").style.display="none";$("pfBox").classList.remove("editing");
 }
 $("ppick").onchange=()=>{const v=$("ppick").value;if(!v)return;const cur=$("ppeople").value.split(",").map(x=>x.trim()).filter(Boolean);if(!cur.includes(v))cur.push(v);$("ppeople").value=cur.join(", ");$("ppick").value=""};
 async function saveP(){
-  if(busy)return;const v={date:$("pdate").value,wo:$("pwo").value.trim(),desc:$("pdesc").value.trim(),people:$("ppeople").value.trim(),remark:$("prem").value.trim(),photos:pph.keep.join(",")};
+  if(busy)return;const v={date:$("pdate").value,type:$("ptype").value,wo:$("pwo").value.trim(),desc:$("pdesc").value.trim(),people:$("ppeople").value.trim(),remark:$("prem").value.trim(),photos:pph.keep.join(",")};
   if(!v.date){psay("กรุณาเลือกวันที่");return}if(!v.wo&&!v.desc){psay("กรุณากรอก Work Order หรือ Description work");return}
   const was=!!pEdit;setBusy(true);psay("กำลังบันทึก...");
   try{
@@ -698,28 +768,28 @@ async function saveP(){
 }
 function editP(id){
   const r=P.find(d=>d.id===id);if(!r)return;pEdit=id;pVer=r.version;
-  $("pdate").value=r.date;$("pwo").value=r.wo;$("pdesc").value=r.desc;$("ppeople").value=r.people;$("prem").value=r.remark;pph.keep=String(r.photos||"").split(",").filter(Boolean);pph.add=[];pph.render();
+  $("pdate").value=r.date;$("ptype").value=r.type||"";$("pwo").value=r.wo;$("pdesc").value=r.desc;$("ppeople").value=r.people;$("prem").value=r.remark;pph.keep=String(r.photos||"").split(",").filter(Boolean);pph.add=[];pph.render();
   $("pfTitle").textContent="แก้ไขแผนงาน";$("pcancel").style.display="inline-block";$("pfBox").classList.add("editing");psay("");go("pform");
 }
 $("psave").onclick=saveP;$("pclear").onclick=()=>{resetP();psay("")};$("pcancel").onclick=()=>{resetP();psay("");go("pdata")};
 const byDate=(a,b)=>a.date.localeCompare(b.date)||a.createdAt-b.createdAt;
 function renderPlans(){
   const q=$("pq").value.trim().toLowerCase(),t=today(),[y,m]=PM.split("-").map(Number);
-  const row=r=>`<tr class="${r.date===t?"td":""}"><td class="dt" data-l="วันที่">${dayLbl(r.date)}</td><td data-l="Work Order"><b>${esc(r.wo)}</b></td><td class="rm" data-l="Description work">${esc(r.desc)}</td><td class="rm" data-l="ผู้ปฏิบัติงาน">${esc(r.people)}</td><td class="rm" data-l="Remark">${esc(r.remark)}</td><td data-l="User">${esc(r.user)}</td><td class="act"><button class="btn gh sm" data-e="${r.id}">แก้ไข</button>${npc(r)?` <button class="btn gh sm" data-i="${r.id}">รูป (${npc(r)})</button>`:""} <button class="btn gh sm" data-h="${r.id}">ประวัติ</button> <button class="btn dg sm" data-d="${r.id}">ลบ</button></td></tr>`;
+  const row=r=>`<tr class="${r.date===t?"td":""}"><td class="dt" data-l="วันที่">${dayLbl(r.date)}</td><td data-l="ประเภทงาน">${r.type?`<span class="ptag ${esc(r.type)}">${esc(r.type)}</span>`:"-"}</td><td data-l="Work Order"><b>${esc(r.wo)}</b></td><td class="rm" data-l="Description work">${esc(r.desc)}</td><td class="rm" data-l="ผู้ปฏิบัติงาน">${esc(r.people)}</td><td class="rm" data-l="Remark">${esc(r.remark)}</td><td data-l="User">${esc(r.user)}</td><td class="act"><button class="btn gh sm" data-e="${r.id}">แก้ไข</button>${npc(r)?` <button class="btn gh sm" data-i="${r.id}">รูป (${npc(r)})</button>`:""} <button class="btn gh sm" data-h="${r.id}">ประวัติ</button> <button class="btn dg sm" data-d="${r.id}">ลบ</button></td></tr>`;
   let html="",n=0;
-  if(q){const l=P.filter(r=>[r.date,r.wo,r.desc,r.people,r.remark,r.user].join(" ").toLowerCase().includes(q)).sort(byDate);n=l.length;html=l.map(row).join("")||'<tr><td colspan="7" class="empty">ไม่พบรายการ</td></tr>';$("pmL").textContent="ผลการค้นหา"}
+  if(q){const l=P.filter(r=>[r.date,r.type,r.wo,r.desc,r.people,r.remark,r.user].join(" ").toLowerCase().includes(q)).sort(byDate);n=l.length;html=l.map(row).join("")||'<tr><td colspan="8" class="empty">ไม่พบรายการ</td></tr>';$("pmL").textContent="ผลการค้นหา"}
   else{
     $("pmL").textContent=`${MN[m-1]} ${y}`;
     for(let d=1;d<=new Date(y,m,0).getDate();d++){
       const ds=`${PM}-${pad(d)}`,l=P.filter(r=>r.date===ds).sort(byDate),wd=new Date(y,m-1,d).getDay();n+=l.length;
-      html+=l.length?l.map(row).join(""):`<tr class="nd ${ds===t?"td":""} ${wd===0||wd===6?"we":""}"><td class="dt" data-l="วันที่">${dayLbl(ds)}</td><td colspan="6">ไม่มีแผนงาน</td></tr>`;
+      html+=l.length?l.map(row).join(""):`<tr class="nd ${ds===t?"td":""} ${wd===0||wd===6?"we":""}"><td class="dt" data-l="วันที่">${dayLbl(ds)}</td><td colspan="7">ไม่มีแผนงาน</td></tr>`;
     }}
   $("prows").innerHTML=html;$("pcount").textContent=`รวม ${n} งาน`;
 }
 $("prows").onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;if(d.e)editP(d.e);else if(d.i)showPhotos("plan",d.i);else if(d.h)showHist("plan",d.h);else if(d.d)delRec("plan",d.d)};
 $("pPrev").onclick=()=>{$("pq").value="";PM=addM(PM,-1);renderPlans()};$("pNext").onclick=()=>{$("pq").value="";PM=addM(PM,1);renderPlans()};
 $("pToday").onclick=()=>{$("pq").value="";PM=today().slice(0,7);renderPlans()};$("pq").oninput=renderPlans;
-$("pCsv").onclick=()=>{const q=$("pq").value.trim()?null:PM;csv(["วันที่","Work Order","Description work","ผู้ปฏิบัติงาน","Remark","User"],P.filter(r=>!q||r.date.slice(0,7)===q).sort(byDate).map(r=>[fmtDate(r.date),r.wo,r.desc,r.people,r.remark,r.user]),`plan_${q||"search"}.csv`)};
+$("pCsv").onclick=()=>{const q=$("pq").value.trim()?null:PM;csv(["วันที่","ประเภทงาน","Work Order","Description work","ผู้ปฏิบัติงาน","Remark","User"],P.filter(r=>!q||r.date.slice(0,7)===q).sort(byDate).map(r=>[fmtDate(r.date),r.type||"",r.wo,r.desc,r.people,r.remark,r.user]),`plan_${q||"search"}.csv`)};
 
 /* ---- Inspection Carbon Brush ---- */
 function fillCb(){
@@ -975,10 +1045,30 @@ function dcUnit(n){
   const i=dcuInfo(n);DCM={t:"unit",n};
   $("dcT").textContent="DCU No."+n;$("dcS").innerHTML=i.last?`${dcTag(i.last.status)}<span class="mu">อัปเดตล่าสุด ${fmtDate(i.last.date)}</span>`:'<span class="mu">ยังไม่มีข้อมูล</span>';
   $("dcTabs").style.display="none";
-  $("dcFoot").innerHTML='<button class="btn" data-a="new" type="button">＋ บันทึกใหม่ของ DCU นี้</button><button class="btn gh" data-a="all" type="button">ดูประวัติในหน้าประวัติ</button>';
+  $("dcFoot").innerHTML='<button class="btn" data-a="new" type="button">✎ อัปเดทข้อมูลล่าสุด</button><button class="btn gh" data-a="all" type="button">ดูประวัติในหน้าประวัติ</button>';
   $("dcBody").innerHTML=i.last?`<div class="kvg">${dkv("จุดที่ใช้งาน",esc(i.loc))}${dkv("วันที่ติดตั้ง",fmtDate(i.inst))}${dkv(i.live?"ใช้งานมาแล้ว":"ระยะเวลาใช้งานครั้งล่าสุด",i.days!=null?durTxt(i.days):"")}${dkv("จำนวนบันทึก",i.rs.length+" ครั้ง")}</div>
-   <h4 class="mdh">ไทม์ไลน์ (ล่าสุดอยู่บนสุด)</h4>`+i.rs.slice().reverse().map(r=>`<div class="tl" data-id="${r.id}" role="button" tabindex="0"><div class="tld">${fmtDate(r.date)}</div><div class="tlb">${dcTag(r.status)}<span class="mu">${[r.loc,r.fault&&"อาการ: "+r.fault,r.repairDate&&"ส่งซ่อม "+fmtDate(r.repairDate),r.operator].filter(Boolean).map(esc).join(" · ")}</span></div></div>`).join(""):'<p class="mu">ยังไม่มีบันทึกของ DCU ตัวนี้ กด "บันทึกใหม่" เพื่อเริ่มเก็บข้อมูล</p>';
+   <h4 class="mdh">ไทม์ไลน์ (ล่าสุดอยู่บนสุด)</h4>`+i.rs.slice().reverse().map(r=>`<div class="tl" data-id="${r.id}" role="button" tabindex="0"><div class="tld">${fmtDate(r.date)}</div><div class="tlb">${dcTag(r.status)}<span class="mu">${[r.loc,r.fault&&"อาการ: "+r.fault,r.repairDate&&"ส่งซ่อม "+fmtDate(r.repairDate),r.operator].filter(Boolean).map(esc).join(" · ")}</span></div></div>`).join(""):'<p class="mu">ยังไม่มีบันทึกของ DCU ตัวนี้ กด "อัปเดทข้อมูลล่าสุด" เพื่อเริ่มเก็บข้อมูล</p>';
   dcShow();
+}
+/* กดที่การ์ด DCU บน Home แล้วอัปเดทข้อมูลล่าสุดได้ทันที */
+function dcQuickUpdate(n){
+  try{if($("dcDlg").open)$("dcDlg").close()}catch(e){}
+  resetD();
+  $("dcDate").value=today();
+  $("dcNo").value=n;
+  $("dcNo").dispatchEvent(new Event("input"));
+  fillDcu();
+  if(ME&&ME.name)$("dcOp").value=ME.name;
+  const i=dcuInfo(n);
+  if(i.last&&i.last.status==="using"){
+    if(i.loc)$("dcLoc").value=i.loc;
+    if(i.inst)$("dcInst").value=i.inst;
+    $("dcSt").value="using";
+  }
+  dcDurUpd();dcHint();
+  dsay(i.last?`อัปเดท DCU No.${n} · ล่าสุด ${DCU_ST[i.last.status]} เมื่อ ${fmtDate(i.last.date)}`:`บันทึก DCU No.${n} ครั้งแรก`);
+  go("dform");
+  setTimeout(()=>$("dcSt").focus(),60);
 }
 $("dcX").onclick=()=>$("dcDlg").close();
 $("dcDlg").addEventListener("click",e=>{if(e.target===$("dcDlg"))$("dcDlg").close()});
@@ -989,7 +1079,7 @@ $("dcBody").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){const t=e.target.clos
 $("dcFoot").onclick=e=>{const b=e.target.closest("button");if(!b||!DCM)return;const a=b.dataset.a,m=DCM;
   if(a==="edit"){$("dcDlg").close();editD(m.id)}
   else if(a==="del"){$("dcDlg").close();delRec("dcu",m.id)}
-  else if(a==="new"){$("dcDlg").close();resetD();$("dcNo").value=m.n;$("dcNo").dispatchEvent(new Event("input"));dsay("");go("dform")}
+  else if(a==="new"){dcQuickUpdate(m.n)}
   else if(a==="all"){$("dcDlg").close();$("dfNo").value=m.n;$("dfSt").value="";go("ddata")}};
 
 /* แดชบอร์ด DCU บนหน้า Home: สถานะล่าสุดของแต่ละตัว เรียง 1-24 */
@@ -999,7 +1089,7 @@ function renderDcuHome(){
   const lg=`<div class="lg2">${Object.entries(DCU_ST).map(([k,v])=>`<span class="s-${k}"><i></i>${v} <b>${cnt[k]||0}</b></span>`).join("")}<span class="s-none"><i></i>ยังไม่มีข้อมูล <b>${none}</b></span></div>`;
   $("dcHome").innerHTML=lg+`<div class="dcg">${infos.map(i=>{
     const st=i.last?i.last.status:"none",dur=i.last&&i.days!=null?(i.live?"ใช้งานมา ":"ใช้งานครั้งล่าสุด ")+durTxt(i.days).replace(/ \(.*\)$/,""):"";
-    return `<button type="button" class="dct s-${st}" data-n="${i.n}" aria-label="DCU No.${i.n}"><b>DCU No.${i.n}</b>${i.last?`<span class="dcs s-${st}">${DCU_ST[st]}</span><small>${i.loc?esc(i.loc):"ไม่ระบุจุดที่ใช้งาน"}</small>${dur?`<small class="d">${esc(dur)}</small>`:""}`:`<small>ยังไม่มีข้อมูล</small>`}</button>`}).join("")}</div>`;
+    return `<button type="button" class="dct s-${st}" data-n="${i.n}" aria-label="DCU No.${i.n} คลิกเพื่ออัปเดทข้อมูลล่าสุด" title="คลิกเพื่ออัปเดทข้อมูลล่าสุด"><b>DCU No.${i.n}</b>${i.last?`<span class="dcs s-${st}">${DCU_ST[st]}</span><small>${i.loc?esc(i.loc):"ไม่ระบุจุดที่ใช้งาน"}</small>${dur?`<small class="d">${esc(dur)}</small>`:""}<span class="upd-hint">✎ คลิกเพื่ออัปเดท</span>`:`<small>ยังไม่มีข้อมูล</small><span class="upd-hint">✎ คลิกเพื่อบันทึกครั้งแรก</span>`}</button>`}).join("")}</div>`;
   $("dcHome").onclick=e=>{const b=e.target.closest(".dct");if(b)dcUnit(+b.dataset.n)};
 }
 $("dcMore").onclick=()=>{$("dfNo").value="";$("dfSt").value="";go("ddata")};
